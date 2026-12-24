@@ -29,6 +29,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
+      - run: pnpm bench:redteam
 
   go-sdk:
     runs-on: ubuntu-latest
