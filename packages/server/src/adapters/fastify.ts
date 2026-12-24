@@ -32,43 +32,47 @@ interface FastifyInstance {
 export function fastifyPhantomwall(options?: PhantomwallMiddlewareOptions) {
   const mw = new PhantomwallMiddleware(options);
 
-  return function plugin(fastify: FastifyInstance, _opts: unknown, pluginDone: () => void): void {
-    fastify.decorateRequest('phantomwall', null);
+  return Object.assign(
+    function plugin(fastify: FastifyInstance, _opts: unknown, pluginDone: () => void): void {
+      fastify.decorateRequest('phantomwall', null);
 
-    fastify.addHook('onRequest', (req, reply, done) => {
-      let ended = false;
-      const normalized: NormalizedRequest = {
-        ip: req.ip,
-        method: req.method,
-        url: req.url,
-        headers: req.headers,
-        socket: req.raw.socket,
-      };
+      fastify.addHook('onRequest', (req, reply, done) => {
+        let ended = false;
+        const normalized: NormalizedRequest = {
+          ip: req.ip,
+          method: req.method,
+          url: req.url,
+          headers: req.headers,
+          socket: req.raw.socket,
+        };
 
-      const normalizedRes: NormalizedResponse = {
-        get statusCode() { return reply.statusCode; },
-        set statusCode(code: number) { reply.statusCode = code; },
-        setHeader(name: string, value: string) { reply.header(name, value); },
-        getHeader(name: string) { return reply.getHeader(name); },
-        end(body?: string) {
-          ended = true;
-          reply.send(body);
-        },
-      };
+        const normalizedRes: NormalizedResponse = {
+          get statusCode() { return reply.statusCode; },
+          set statusCode(code: number) { reply.statusCode = code; },
+          setHeader(name: string, value: string) { reply.header(name, value); },
+          getHeader(name: string) { return reply.getHeader(name); },
+          end(body?: string) {
+            ended = true;
+            reply.send(body);
+          },
+        };
 
-      mw.handle(normalized, normalizedRes)
-        .then(result => {
-          if (ended) return;
-          if (result) {
-            (req as unknown as Record<string, unknown>).phantomwall = result;
-          }
-          done();
-        })
-        .catch(done);
-    });
+        mw.handle(normalized, normalizedRes)
+          .then(result => {
+            if (ended) return;
+            if (result) {
+              (req as unknown as Record<string, unknown>).phantomwall = result;
+            }
+            done();
+          })
+          .catch(done);
+      });
 
-    pluginDone();
-  };
+      pluginDone();
+    },
+    // Equivalent to fastify-plugin: lets the hook apply to routes registered outside this plugin scope.
+    { [Symbol.for('skip-override')]: true },
+  );
 }
 
 export { PhantomwallMiddleware, type PhantomwallMiddlewareOptions };
