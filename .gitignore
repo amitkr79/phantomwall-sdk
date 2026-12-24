@@ -1,11 +1,40 @@
+# Dependencies
 node_modules/
+
+# Build outputs
 dist/
-.turbo/
 *.tsbuildinfo
+.turbo/
+
+# Environment
 .env
 .env.local
+.env.*
+
+# Coverage
 coverage/
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Logs
 *.log
+
+# Python
 __pycache__/
 *.pyc
+
+# AI agent / IDE config (internal implementation docs)
+.cursorrules
+.windsurfrules
+AGENTS.md
+CLAUDE.md
+PROGRESS.md
+
+# Internal docs (implementation details, not for public)
+docs/architecture/THREAT_MODEL.md
+docs/architecture/INNOVATION_MAP.md
+docs/INNOVATION.md
+docs/AGENT_GUIDE.md
+docs/ROADMAP.md
