@@ -173,6 +173,8 @@ export interface PhantomwallRequest {
   url: string;
   headers: Record<string, string | string[] | undefined>;
   tlsFingerprint?: string;
+  /** Optional HTTP/2 Akamai-style fingerprint string (SETTINGS|WINDOW_UPDATE|PRIORITY|PSEUDO_ORDER). */
+  h2Fingerprint?: string;
   /** Set strictly by a trusted server/edge layer after rDNS/fDNS/ASN verification. */
   verifiedSearchBot?: boolean;
   /** Opt-in flag indicating TLS headers (e.g. x-ja4-hash) come from a trusted proxy. */

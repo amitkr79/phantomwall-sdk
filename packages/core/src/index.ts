@@ -49,6 +49,8 @@ export {
   cleanupSession,
   setRatePolicies,
   analyzeTlsFingerprint,
+  computeJA4H,
+  analyzeProtocolConsistency,
   parseClientHello,
   parseClientHelloJA3,
   parseClientHelloJA4,

@@ -59,6 +59,14 @@ export interface SpotlightOptions {
   topOffset?: number;
   /** Blur radius applied once to the offscreen background buffer. Default: 8. */
   blurPx?: number;
+  /** When true, keep the entire view blurred until natural human pointer kinematics are observed. Default: false. */
+  requireKinematicUnlock?: boolean;
+}
+
+interface PointerSample {
+  x: number;
+  y: number;
+  t: number;
 }
 
 /**
@@ -74,6 +82,9 @@ export class SpotlightCompositor {
   private readonly bandHeight: number;
   private readonly topOffset: number;
   private readonly blurPx: number;
+  private readonly requireKinematicUnlock: boolean;
+  private readonly pointerHistory: PointerSample[] = [];
+  private unlocked = false;
   private enabled = true;
   private focusY: number;
 
@@ -83,6 +94,8 @@ export class SpotlightCompositor {
     this.bandHeight = opts.bandHeight ?? 60;
     this.topOffset = opts.topOffset ?? 0;
     this.blurPx = opts.blurPx ?? 8;
+    this.requireKinematicUnlock = opts.requireKinematicUnlock ?? false;
+    this.unlocked = !this.requireKinematicUnlock;
     this.focusY = Math.max(this.topOffset + this.bandHeight / 2, height * 0.4);
 
     this.blurCanvas = document.createElement('canvas');
@@ -109,6 +122,48 @@ export class SpotlightCompositor {
     this.enabled = enabled;
   }
 
+  isUnlocked(): boolean {
+    return this.unlocked;
+  }
+
+  /**
+   * Feeds pointer motion samples for kinematic spotlight gating.
+   * Rejects single teleport jumps and perfectly linear synthetic paths;
+   * unlocks once >= 4 samples show non-zero curvature or timing variance.
+   */
+  recordPointerMove(x: number, y: number, timestamp = performance.now()): boolean {
+    this.focusY = y;
+    this.pointerHistory.push({ x, y, t: timestamp });
+    if (this.pointerHistory.length > 20) {
+      this.pointerHistory.shift();
+    }
+
+    if (!this.unlocked && this.pointerHistory.length >= 4) {
+      let hasCurvature = false;
+      const dts: number[] = [];
+
+      for (let i = 2; i < this.pointerHistory.length; i++) {
+        const a = this.pointerHistory[i - 2]!;
+        const b = this.pointerHistory[i - 1]!;
+        const c = this.pointerHistory[i]!;
+        const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        if (Math.abs(cross) > 10) hasCurvature = true;
+      }
+
+      for (let i = 1; i < this.pointerHistory.length; i++) {
+        dts.push(this.pointerHistory[i]!.t - this.pointerHistory[i - 1]!.t);
+      }
+      const meanDt = dts.reduce((s, d) => s + d, 0) / dts.length;
+      const dtVar = dts.reduce((s, d) => s + (d - meanDt) ** 2, 0) / dts.length;
+
+      if (hasCurvature || dtVar > 2) {
+        this.unlocked = true;
+      }
+    }
+
+    return this.unlocked;
+  }
+
   /** Composite sharp band over pre-blurred background (< 0.2 ms GPU draw). */
   draw(targetCtx: CanvasRenderingContext2D, sharpSource: HTMLCanvasElement): void {
     if (!this.enabled) {
@@ -116,6 +171,9 @@ export class SpotlightCompositor {
       return;
     }
     targetCtx.drawImage(this.blurCanvas, 0, 0);
+    if (this.requireKinematicUnlock && !this.unlocked) {
+      return;
+    }
     targetCtx.save();
     targetCtx.beginPath();
     const y = Math.max(this.topOffset, this.focusY - this.bandHeight / 2);

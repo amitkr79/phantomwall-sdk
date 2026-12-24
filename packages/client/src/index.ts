@@ -184,10 +184,22 @@ export { ShapeshifterMapper } from './shapeshifter/mapper';
 export {
   splitFramesRGBA,
   evaluateSplitMetrics,
+  splitFramesNPhaseRGBA,
+  evaluateMultiPhaseMetrics,
+  nextRandomizedPhaseIndex,
   type TemporalSplitOptions,
   type SplitFrameResult,
   type AntiVisionMetrics,
+  type MultiPhaseSplitOptions,
+  type MultiPhaseSplitResult,
+  type MultiPhaseMetrics,
 } from './anti-vision/anti-vision';
+export {
+  collectIntegritySignals,
+  AttestationSigner,
+  type IntegrityReport,
+  type AttestedPayload,
+} from './attestation/integrity';
 export {
   drawVisualWatermark,
   formatWatermarkStamp,

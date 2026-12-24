@@ -24,6 +24,7 @@
     "size-check": "tsx scripts/check-size.ts",
     "analyze-deps": "tsx scripts/analyze-deps.ts",
     "playground": "tsx examples/playground.ts",
+    "bench:redteam": "tsx scripts/red-team-bench.ts",
     "test:browser": "node scripts/browser-smoke-test.mjs",
     "test:coverage": "vitest run --coverage --root packages/core && vitest run --coverage --root packages/server",
     "size": "pnpm build && pnpm size-check"

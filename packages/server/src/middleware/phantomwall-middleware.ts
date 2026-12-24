@@ -24,6 +24,10 @@ import {
   type SignedPoiChallenge,
 } from '../poi/challenge';
 import {
+  AgentKeyRegistry,
+  verifyWebBotAuth,
+} from '../auth/web-bot-auth';
+import {
   detectSearchBotClaim,
   verifySearchBotIdentity,
   matchRouteMode,
@@ -164,6 +168,8 @@ export interface PhantomwallMiddlewareOptions {
   routeFailPolicies?: RouteFailPolicyRule[];
   /** Optional OpenTelemetry instrumentation hook. */
   otel?: OtelHook;
+  /** Optional RFC 9421 Web Bot Auth gateway for authorized AI agents. */
+  agentAuth?: { registry: AgentKeyRegistry; maxClockSkewSec?: number };
 }
 
 export class PhantomwallMiddleware {
@@ -193,6 +199,8 @@ export class PhantomwallMiddleware {
   private readonly failPolicy: FailPolicy;
   private readonly routeFailPolicies?: RouteFailPolicyRule[];
   private readonly otel?: OtelHook;
+  private readonly agentAuth?: { registry: AgentKeyRegistry; maxClockSkewSec?: number };
+  private readonly agentLimiters = new Map<string, SlidingWindowLimiter>();
   private readonly startedAt = Date.now();
   private readonly onSearchBotVerified?: (event: SearchBotBypassEvent) => void;
   private readonly onShapeshiftSourceMap?: (sessionId: string, sourceMap: ShapeshiftSourceMap) => void;
@@ -215,6 +223,7 @@ export class PhantomwallMiddleware {
     this.failPolicy = options.failPolicy ?? 'open';
     this.routeFailPolicies = options.routeFailPolicies;
     this.otel = options.otel;
+    this.agentAuth = options.agentAuth;
 
     this.phantomwall = new Phantomwall(options.config);
     this.fragments = new FragmentDeliveryManager({
@@ -317,6 +326,23 @@ export class PhantomwallMiddleware {
   private formatSessionCookie(sessionId: string, secure: boolean): string {
     const secureFlag = secure ? '; Secure' : '';
     return `${PHANTOMWALL_COOKIE}=${sessionId}; Path=/; HttpOnly${secureFlag}; SameSite=Strict; Max-Age=1800`;
+  }
+
+  private isAgentRouteAllowed(url: string, allowRoutes?: string[]): boolean {
+    if (!allowRoutes || allowRoutes.length === 0) return true;
+    const pathname = url.split('?')[0] ?? url;
+    for (const pattern of allowRoutes) {
+      if (pattern === '*') return true;
+      if (pattern.endsWith('/*')) {
+        const prefix = pattern.slice(0, -1);
+        if (pathname === pattern.slice(0, -2) || pathname.startsWith(prefix)) return true;
+      } else if (pattern.endsWith('*')) {
+        if (pathname.startsWith(pattern.slice(0, -1))) return true;
+      } else if (pathname === pattern) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private resolveFailPolicy(url: string): FailPolicy {
@@ -467,6 +493,59 @@ export class PhantomwallMiddleware {
 
     const config = this.phantomwall.getConfig();
     const effectiveMode = matchRouteMode(req.url, this.routeModes, config.mode);
+
+    // Dual-track AI Agent Gateway (RFC 9421 Web Bot Auth)
+    if (this.agentAuth && req.headers['signature'] && req.headers['signature-input']) {
+      const auth = verifyWebBotAuth(req, this.agentAuth.registry, {
+        nonceStore: this.nonceStore,
+        maxClockSkewSec: this.agentAuth.maxClockSkewSec,
+      });
+      if (auth.verified && auth.agent && this.isAgentRouteAllowed(req.url, auth.agent.allowRoutes)) {
+        let agentLimiter = this.agentLimiters.get(auth.agent.keyId);
+        if (!agentLimiter) {
+          agentLimiter = new SlidingWindowLimiter(auth.agent.maxRequestsPerMinute, 60_000, 6, 100);
+          this.agentLimiters.set(auth.agent.keyId, agentLimiter);
+        }
+        if (!agentLimiter.allow(auth.agent.keyId)) {
+          res.statusCode = 429;
+          res.setHeader('Retry-After', '60');
+          res.end('Agent Rate Limit Exceeded');
+          return null;
+        }
+
+        const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+        const session = this.phantomwall.getOrCreateSession(req.ip, ua);
+        const assessment = {
+          sessionId: session.id,
+          score: 0,
+          level: 'none' as const,
+          category: 'search_engine' as const,
+          signals: [],
+          decision: {
+            action: 'allow' as const,
+            reason: `Authorized AI agent: ${auth.agent.agentName}`,
+            confidence: 1,
+            appliedRules: ['web_bot_auth:rfc9421'],
+          },
+          assessedAt: Date.now(),
+        };
+        this.events.emit('agent_authorized', {
+          agentName: auth.agent.agentName,
+          keyId: auth.agent.keyId,
+          url: req.url,
+          scopes: auth.agent.scopes,
+        });
+        this.setDebugHeader(res, 'X-Phantomwall-Agent', auth.agent.agentName);
+        return {
+          assessment,
+          session,
+          headers: {
+            'x-phantomwall-session': session.id,
+            'x-phantomwall-action': 'allow',
+          },
+        };
+      }
+    }
 
     // Hybrid SEO verification MUST run BEFORE phantomwall.evaluate()
     let verifiedSearchBot = false;

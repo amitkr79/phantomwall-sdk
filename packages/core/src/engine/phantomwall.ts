@@ -13,6 +13,7 @@ import { analyzeBehavior, cleanupBehaviorSession } from '../detection/behavioral
 import { analyzeFingerprint } from '../detection/fingerprint';
 import { analyzeRate, trackRequest, cleanupSession as cleanupRateSession } from '../detection/rate-analysis';
 import { analyzeTlsFingerprint } from '../detection/tls-fingerprint';
+import { analyzeProtocolConsistency } from '../detection/consistency';
 import { assessThreat } from '../scoring/scorer';
 import { generateSessionId, generateSeed } from '../utils/crypto';
 
@@ -216,6 +217,8 @@ export class Phantomwall {
     if (this.config.detection.fingerprint) {
       const sig = analyzeFingerprint(request);
       if (sig) signals.push(sig);
+      const consistencySig = analyzeProtocolConsistency(request);
+      if (consistencySig) signals.push(consistencySig);
     }
 
     if (this.config.detection.tlsFingerprint) {

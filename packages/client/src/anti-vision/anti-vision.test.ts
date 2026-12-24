@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { splitFramesRGBA, evaluateSplitMetrics } from './anti-vision';
+import {
+  splitFramesRGBA,
+  evaluateSplitMetrics,
+  splitFramesNPhaseRGBA,
+  evaluateMultiPhaseMetrics,
+  nextRandomizedPhaseIndex,
+} from './anti-vision';
 
 function makeTestImage(width: number, height: number, fillR: number, fillG: number, fillB: number): Uint8ClampedArray {
   const buf = new Uint8ClampedArray(width * height * 4);
@@ -63,5 +69,31 @@ describe('Anti-Vision Dual-Phase Temporal Splitter', () => {
 
     expect(Array.from(r1.frameA)).toEqual(Array.from(r2.frameA));
     expect(Array.from(r1.frameA)).not.toEqual(Array.from(r3.frameA));
+  });
+
+  it('Anti-Vision v2 (3-phase secret sharing) defeats 2-frame screenshot averaging while full blend stays clean', () => {
+    const w = 48;
+    const h = 48;
+    const src = makeTestImage(w, h, 128, 128, 128);
+    const { frames, phases } = splitFramesNPhaseRGBA(src, w, h, {
+      seed: 'v2-three-phase',
+      phases: 3,
+      noiseAmplitude: 54,
+      cellSize: 2,
+    });
+    expect(phases).toBe(3);
+    expect(frames).toHaveLength(3);
+
+    const metrics = evaluateMultiPhaseMetrics(src, frames);
+    expect(metrics.fullBlendMae).toBe(0);
+    expect(metrics.singleFrameMae).toBeGreaterThan(15);
+    expect(metrics.twoFrameAvgMae).toBeGreaterThan(8);
+    expect(metrics.maxLuminanceDelta).toBeLessThan(4);
+
+    // Non-periodic cadence never repeats previous index
+    for (let i = 0; i < 10; i++) {
+      const next = nextRandomizedPhaseIndex(i % 3, 3, i * 17 + 3);
+      expect(next).not.toBe(i % 3);
+    }
   });
 });

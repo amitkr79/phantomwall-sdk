@@ -65,6 +65,17 @@ export {
   type ChallengeLevel,
 } from './poi/challenge';
 export {
+  AgentKeyRegistry,
+  buildSignatureBase,
+  signWebBotAuthRequest,
+  verifyWebBotAuth,
+  type AgentAlgorithm,
+  type RegisteredAgent,
+  type WebBotAuthRequest,
+  type AgentAuthResult,
+  type SignWebBotAuthOptions,
+} from './auth/web-bot-auth';
+export {
   StructuredLogger,
   MetricsRegistry,
   PhantomwallEventBus,

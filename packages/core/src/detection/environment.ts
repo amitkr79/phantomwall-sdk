@@ -12,6 +12,8 @@ export interface BrowserEnvReport {
   outerHeight: number;
   cdpRuntimeLeak: boolean;
   permissionsMismatch: boolean;
+  tamperedApis?: string[];
+  nonNativePrototypes?: number;
 }
 
 const SOFTWARE_RENDERER_RE = /swiftshader|llvmpipe|mesa offscreen|software rasterizer|virtualbox|vmware/i;
@@ -66,6 +68,16 @@ export function evaluateBrowserEnvironment(env: BrowserEnvReport): {
   if (env.permissionsMismatch) {
     score += 0.20;
     reasons.push('permissions_state_mismatch');
+  }
+
+  if (Array.isArray(env.tamperedApis) && env.tamperedApis.length > 0) {
+    score += 0.65;
+    reasons.push('prototype_tampering_detected');
+  }
+
+  if (typeof env.nonNativePrototypes === 'number' && env.nonNativePrototypes >= 2) {
+    score += 0.40;
+    reasons.push('non_native_prototype_hooks');
   }
 
   return { score: Math.min(1, Number(score.toFixed(3))), reasons };

@@ -29,6 +29,7 @@ export {
 export { analyzeFingerprint, updateFingerprints } from './fingerprint';
 export { analyzeRate, trackRequest, cleanupSession, setRatePolicies } from './rate-analysis';
 export { analyzeTlsFingerprint } from './tls-fingerprint';
+export { computeJA4H, analyzeProtocolConsistency } from './consistency';
 export {
   parseClientHello,
   parseClientHelloJA3,
