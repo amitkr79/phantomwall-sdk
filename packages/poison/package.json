@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/poison",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Adversarial content generation — serve plausible but wrong data to scrapers",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,12 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["adversarial", "content-poisoning", "anti-scraping", "phantomwall"],
+  "keywords": [
+    "adversarial",
+    "content-poisoning",
+    "anti-scraping",
+    "phantomwall"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -23,7 +28,9 @@
       "require": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts",
     "dev": "tsup src/index.ts --format cjs,esm --dts --watch",

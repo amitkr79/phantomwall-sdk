@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-agnostic HTTP middleware for Phantomwall anti-scraping SDK",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,14 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["anti-scraping", "middleware", "express", "fastify", "koa", "phantomwall"],
+  "keywords": [
+    "anti-scraping",
+    "middleware",
+    "express",
+    "fastify",
+    "koa",
+    "phantomwall"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -43,7 +50,9 @@
       "require": "./dist/adapters/generic.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -69,8 +78,14 @@
     "koa": ">=2.0.0"
   },
   "peerDependenciesMeta": {
-    "express": { "optional": true },
-    "fastify": { "optional": true },
-    "koa": { "optional": true }
+    "express": {
+      "optional": true
+    },
+    "fastify": {
+      "optional": true
+    },
+    "koa": {
+      "optional": true
+    }
   }
 }
