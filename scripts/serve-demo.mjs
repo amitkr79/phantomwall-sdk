@@ -16,6 +16,11 @@ const port = Number(process.env.PORT || 4173);
 http
   .createServer((req, res) => {
     const cleanUrl = (req.url || '/').split('?')[0];
+    if (cleanUrl === '/favicon.ico') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     const target = path.join(ROOT_DIR, cleanUrl === '/' ? '/examples/browser-demo.html' : cleanUrl);
     if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
       res.writeHead(404);

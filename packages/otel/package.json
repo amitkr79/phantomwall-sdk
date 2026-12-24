@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/otel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency OpenTelemetry tracing and metrics integration for Phantomwall",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,12 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["opentelemetry", "observability", "tracing", "phantomwall"],
+  "keywords": [
+    "opentelemetry",
+    "observability",
+    "tracing",
+    "phantomwall"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -23,7 +28,9 @@
       "require": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",

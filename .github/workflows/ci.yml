@@ -133,8 +133,8 @@ jobs:
       - name: Install Playwright
         run: pnpm add -Dw @playwright/test
       - name: Install Playwright browsers (Chromium, Firefox, WebKit)
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
       - name: Run cross-browser E2E + visual regression tests
-        run: npx playwright test -c packages/client/playwright.config.ts
+        run: pnpm exec playwright test -c packages/client/playwright.config.ts
       - name: Run Lighthouse CI performance & accessibility audit
         run: npx -y @lhci/cli autorun --config=.lighthouserc.json

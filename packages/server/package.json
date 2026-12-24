@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/server",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Framework-agnostic HTTP middleware for Phantomwall anti-scraping SDK",
   "license": "MIT",
   "repository": {

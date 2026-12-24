@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Browser-side protection script — behavioral telemetry, proof-of-interaction, content assembly, canvas rendering",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,12 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["anti-scraping", "browser", "behavioral-analysis", "phantomwall"],
+  "keywords": [
+    "anti-scraping",
+    "browser",
+    "behavioral-analysis",
+    "phantomwall"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -28,7 +33,9 @@
       "require": "./dist/lite.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup src/index.ts --format iife,esm --dts --platform browser --watch",

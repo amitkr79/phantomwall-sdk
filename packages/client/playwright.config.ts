@@ -1,3 +1,4 @@
+import path from 'path';
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
@@ -14,7 +15,8 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: 'node ../../scripts/serve-demo.mjs',
+    command: `node "${path.resolve(__dirname, '../../scripts/serve-demo.mjs')}"`,
+    cwd: path.resolve(__dirname, '../..'),
     url: 'http://127.0.0.1:4173/examples/browser-demo.html',
     reuseExistingServer: !process.env.CI,
   },
