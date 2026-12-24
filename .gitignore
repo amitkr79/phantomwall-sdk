@@ -33,8 +33,4 @@ CLAUDE.md
 PROGRESS.md
 
 # Internal docs (implementation details, not for public)
-docs/architecture/THREAT_MODEL.md
-docs/architecture/INNOVATION_MAP.md
-docs/INNOVATION.md
-docs/AGENT_GUIDE.md
-docs/ROADMAP.md
+docs/
