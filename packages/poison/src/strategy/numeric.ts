@@ -29,7 +29,7 @@ function isProtectedNumber(numStr: string, cleaned: string): boolean {
 
   if (digitOnly.length >= 10 && !hasDecimal) return true;
 
-  if (/^\d{5}$/.test(digitOnly)) return true;
+  if (!hasDecimal && /^\d{5}$/.test(digitOnly)) return true;
 
   if (!hasDecimal) {
     const val = parseInt(digitOnly, 10);
@@ -67,18 +67,21 @@ export function poisonNumbers(text: string, seed: string, opts: Partial<NumericP
       mutated = Math.abs(mutated) * Math.sign(original);
     }
 
+    let formattedNum: string;
     if (options.roundToSamePrecision) {
       const decimals = numStr.includes('.') ? numStr.split('.')[1]!.length : 0;
-      mutated = parseFloat(mutated.toFixed(decimals));
+      formattedNum = mutated.toFixed(decimals);
+    } else {
+      formattedNum = String(mutated);
     }
 
-    const result = numStr.includes(',') ? formatWithCommas(mutated) : String(mutated);
+    const result = numStr.includes(',') ? formatWithCommas(formattedNum) : formattedNum;
     return (prefix || '') + result + (suffix || '');
   });
 }
 
-function formatWithCommas(n: number): string {
-  const [int, dec] = n.toString().split('.');
+function formatWithCommas(numStr: string): string {
+  const [int, dec] = numStr.split('.');
   const formatted = int!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return dec ? `${formatted}.${dec}` : formatted;
+  return dec !== undefined ? `${formatted}.${dec}` : formatted;
 }
