@@ -159,6 +159,133 @@ That's it. Phantomwall handles detection, scoring, session management, client sc
 
 ---
 
+## Production Hardening, Operations & AI Agent Gateway
+
+Phantomwall is **secure-by-default**: diagnostic headers are suppressed (`debugHeaders: false`), TLS proxy headers are ignored unless you opt in (`trustTlsHeaders: false`), raw `User-Agent: Googlebot` strings are never trusted without server-side verification, and PoI challenges / sequential shards enforce replay protection and Proof-of-Work.
+
+### 1. Recommended Production Setup (Shadow Rollout, Fail-Closed Routes, Redis & OTel)
+
+```typescript
+import { PhantomwallMiddleware, RedisSessionStore, AgentKeyRegistry } from '@phantomwall/server';
+import { PhantomwallOtelInstrumentation } from '@phantomwall/otel';
+
+const otel = new PhantomwallOtelInstrumentation({ tracer, meter });
+const agentRegistry = new AgentKeyRegistry();
+
+const mw = new PhantomwallMiddleware({
+  config: { mode: 'hybrid' },
+
+  // Server-only secret for HMAC PoI signing & HKDF feature key separation
+  poiSecret: process.env.PHANTOMWALL_POI_SECRET!,
+  poiDifficulty: 3,            // Leading-zero hex difficulty for PoI challenges
+  fragmentProofDifficulty: 3,  // PoW-bound sequential shard delivery
+
+  // Safe rollout: log what would happen without blocking or mutating HTML
+  dryRun: process.env.PW_DRY_RUN === 'true',
+
+  // Fail-open globally, fail-closed (503) on sensitive mutation routes
+  failPolicy: 'open',
+  routeFailPolicies: [
+    { match: '/checkout/*', policy: 'closed' },
+    { match: '/admin/*', policy: 'closed' },
+  ],
+
+  // Shared session state across multiple pods/instances
+  sessionStore: new RedisSessionStore(redisClient, { prefix: 'pw:' }),
+
+  // OpSec defaults — only flip true behind a verified proxy or in staging
+  debugHeaders: false,
+  trustTlsHeaders: false,
+
+  // Optional OpenTelemetry stage spans & metrics
+  otel,
+  agentAuth: { registry: agentRegistry },
+});
+
+mw.on('shadow_decision', (ev) => {
+  console.log('[shadow]', ev); // { sessionId, wouldAction, score, url }
+});
+```
+
+### 2. Allowing Legitimate AI Agents (RFC 9421 Web Bot Auth)
+
+Instead of asking partner AI agents to spoof browsers, let them sign requests cryptographically using **RFC 9421 HTTP Message Signatures**:
+
+```typescript
+import { generateKeyPairSync } from 'crypto';
+import { AgentKeyRegistry, signWebBotAuthRequest } from '@phantomwall/server';
+
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+
+// Server side: register the partner agent's public key & rate/route limits
+const registry = new AgentKeyRegistry();
+registry.register({
+  keyId: 'partner-agent-01',
+  agentName: 'acme-research-agent',
+  algorithm: 'ed25519', // also supports 'ecdsa-p256-sha256' and 'hmac-sha256'
+  publicKeyPemOrSecret: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+  scopes: ['read:docs'],
+  maxRequestsPerMinute: 60,
+  allowRoutes: ['/api/*', '/docs/*'],
+});
+
+// Client / AI Agent side: sign outgoing requests
+const req = { method: 'GET', url: '/api/feed', headers: { host: 'example.com' } };
+const signed = signWebBotAuthRequest(req, {
+  keyId: 'partner-agent-01',
+  algorithm: 'ed25519',
+  privateKeyPemOrSecret: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+  nonce: crypto.randomUUID(),
+});
+// Send headers: { 'Signature-Input': signed.signatureInput, 'Signature': signed.signature }
+```
+
+### 3. Anti-Vision v2 & Client Attestation (`@phantomwall/client`)
+
+```typescript
+import {
+  splitFramesNPhaseRGBA,
+  evaluateMultiPhaseMetrics,
+  SpotlightCompositor,
+  collectIntegritySignals,
+  AttestationSigner,
+} from '@phantomwall/client';
+
+// Defeat VLM 2-frame screenshot averaging with 3-phase zero-sum secret sharing
+const { frames } = splitFramesNPhaseRGBA(originalPixels, width, height, {
+  seed: sessionId,
+  phases: 3,            // (F0 + F1 + F2) / 3 === original; any 2-frame average stays noisy
+  noiseAmplitude: 54,
+});
+const metrics = evaluateMultiPhaseMetrics(originalPixels, frames);
+
+// Keep spotlight blurred until natural human pointer motion is observed
+const spotlight = new SpotlightCompositor(width, height, {
+  requireKinematicUnlock: true,
+});
+window.addEventListener('pointermove', (e) => {
+  spotlight.recordPointerMove(e.clientX, e.clientY, e.timeStamp);
+});
+
+// Detect stealth monkey-patching & sign telemetry with a non-extractable ECDSA P-256 key
+const integrity = collectIntegritySignals();
+const signer = new AttestationSigner();
+await signer.init();
+const attested = await signer.signPayload({ integrity, ts: Date.now() }, serverNonce);
+```
+
+### 4. Security Policy & Red-Team Benchmark
+
+Run our zero-network adversarial benchmark suite covering Tier 1–4 attack vectors (spoofed Googlebot, fake `Upgrade: websocket`, untrusted `X-JA4-Hash`, UA↔Client-Hints mismatch, tampered prototypes, PoI replay, un-mined shard drain, and 2-frame VLM screenshot averaging) plus legitimate baselines:
+
+```bash
+pnpm bench:redteam
+```
+
+See [SECURITY.md](./SECURITY.md) for the formal threat model, production security boundaries, and researcher PoC submission template.
+
+---
+
 ## Packages
 
 ### TypeScript / Node.js
