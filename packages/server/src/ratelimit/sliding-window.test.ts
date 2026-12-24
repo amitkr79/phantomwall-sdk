@@ -66,4 +66,20 @@ describe('SlidingWindowLimiter', () => {
 
     expect(limiter.allow('key1')).toBe(true);
   });
+
+  it('bounds entries via maxEntries LRU eviction', () => {
+    const limiter = new SlidingWindowLimiter(5, 60_000, 6, 3);
+    limiter.allow('a');
+    limiter.allow('b');
+    limiter.allow('c');
+    expect(limiter.size).toBe(3);
+
+    // Accessing 'a' promotes it; adding 'd' must evict 'b' (LRU)
+    limiter.allow('a');
+    limiter.allow('d');
+    expect(limiter.size).toBe(3);
+    expect(limiter.getCount('b')).toBe(0);
+    expect(limiter.getCount('a')).toBeGreaterThanOrEqual(2);
+    expect(limiter.getCount('d')).toBeGreaterThanOrEqual(1);
+  });
 });

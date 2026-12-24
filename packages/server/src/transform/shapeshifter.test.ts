@@ -94,4 +94,33 @@ describe('DOM Shapeshifter', () => {
     expect(s1.html).toContain('style="display:contents"');
     expect(s1.html).toContain('data-phantomwall-w=');
   });
+
+  it('handles comments, scripts, framework hydration attrs, and malformed markup in linear time', () => {
+    const tricky = `
+      <!-- <div class="commented" data-secret="1"> -->
+      <div class="box" data-astro-cid-abc="true" data-reactroot="" data-custom="v">
+        <textarea class="ta"><div class="inside-textarea"></div></textarea>
+        <script>const html = '<div class="fake">hi</div>';</script>
+      </div>
+      <div class="unclosed"
+    `;
+    const res = shapeshiftHtml(tricky, { seed: 'tok-1' });
+    const boxMapped = res.manifest.classes['box']!;
+    const customMapped = res.manifest.attrs['data-custom']!;
+
+    // Real tag attributes rewritten
+    expect(res.html).toContain(`class="${boxMapped}"`);
+    expect(res.html).toContain(`${customMapped}="v"`);
+    // Framework hydration attrs preserved
+    expect(res.html).toContain('data-astro-cid-abc="true"');
+    expect(res.html).toContain('data-reactroot=""');
+    // Comments, textarea, and script bodies preserved verbatim
+    expect(res.html).toContain('<!-- <div class="commented" data-secret="1"> -->');
+    expect(res.html).toContain('<div class="inside-textarea"></div>');
+    expect(res.html).toContain(`const html = '<div class="fake">hi</div>';`);
+    expect(res.manifest.classes['fake']).toBeUndefined();
+    expect(res.manifest.classes['commented']).toBeUndefined();
+    // Unclosed trailing tag emitted safely
+    expect(res.html).toContain('<div class="unclosed"');
+  });
 });

@@ -54,16 +54,21 @@ interface RegisteredPlugin {
   metrics: PluginMetrics;
 }
 
+const DEFAULT_MAX_SESSIONS = 10_000;
+
 export class Phantomwall {
   private config: PhantomwallConfig;
   private sessions: Map<string, PhantomwallSession> = new Map();
+  private sessionById: Map<string, string> = new Map();
+  private readonly maxSessions: number;
   private registeredPlugins: RegisteredPlugin[] = [];
   private sessionTTL: number;
   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
-  constructor(config: Partial<PhantomwallConfig> = {}) {
+  constructor(config: Partial<PhantomwallConfig> = {}, options?: { maxSessions?: number; sessionTTLMs?: number }) {
     this.config = this.mergeConfig(config);
-    this.sessionTTL = 30 * 60 * 1000;
+    this.maxSessions = options?.maxSessions ?? DEFAULT_MAX_SESSIONS;
+    this.sessionTTL = options?.sessionTTLMs ?? 30 * 60 * 1000;
     this.startSessionCleanup();
   }
 
@@ -120,7 +125,24 @@ export class Phantomwall {
     const key = `${ip}:${userAgent}`;
     let session = this.sessions.get(key);
 
-    if (!session) {
+    if (session) {
+      // LRU promotion: move accessed entry to the tail
+      this.sessions.delete(key);
+      this.sessions.set(key, session);
+    } else {
+      if (this.sessions.size >= this.maxSessions) {
+        const oldestKey = this.sessions.keys().next().value;
+        if (oldestKey !== undefined) {
+          const oldest = this.sessions.get(oldestKey);
+          if (oldest) {
+            cleanupBehaviorSession(oldest.id);
+            cleanupRateSession(oldest.id);
+            this.sessionById.delete(oldest.id);
+          }
+          this.sessions.delete(oldestKey);
+        }
+      }
+
       session = {
         id: generateSessionId(),
         ip,
@@ -135,11 +157,38 @@ export class Phantomwall {
         watermarkSeed: generateSeed(),
       };
       this.sessions.set(key, session);
+      this.sessionById.set(session.id, key);
     }
 
     session.lastActivityAt = Date.now();
     session.requestCount++;
     return session;
+  }
+
+  /**
+   * Hydrates a session fetched from an external SessionStore (e.g. Redis)
+   * into the bounded in-memory LRU cache so evaluation stays synchronous & O(1).
+   */
+  importSession(session: PhantomwallSession): void {
+    const key = `${session.ip}:${session.userAgent}`;
+    const existing = this.sessions.get(key);
+    if (existing) {
+      this.sessions.delete(key);
+      this.sessionById.delete(existing.id);
+    } else if (this.sessions.size >= this.maxSessions) {
+      const oldestKey = this.sessions.keys().next().value;
+      if (oldestKey !== undefined) {
+        const oldest = this.sessions.get(oldestKey);
+        if (oldest) {
+          cleanupBehaviorSession(oldest.id);
+          cleanupRateSession(oldest.id);
+          this.sessionById.delete(oldest.id);
+        }
+        this.sessions.delete(oldestKey);
+      }
+    }
+    this.sessions.set(key, session);
+    this.sessionById.set(session.id, key);
   }
 
   async evaluate(request: PhantomwallRequest): Promise<PhantomwallMiddlewareResult> {
@@ -273,14 +322,11 @@ export class Phantomwall {
   }
 
   receiveProof(sessionId: string, proof: PhantomwallSession['interactionProofs'][number]): void {
-    for (const session of this.sessions.values()) {
-      if (session.id === sessionId) {
-        session.interactionProofs.push(proof);
-        if (session.interactionProofs.length > 200) {
-          session.interactionProofs.splice(0, session.interactionProofs.length - 200);
-        }
-        return;
-      }
+    const session = this.getSession(sessionId);
+    if (!session) return;
+    session.interactionProofs.push(proof);
+    if (session.interactionProofs.length > 200) {
+      session.interactionProofs.splice(0, session.interactionProofs.length - 200);
     }
   }
 
@@ -326,6 +372,7 @@ export class Phantomwall {
 
     this.registeredPlugins = [];
     this.sessions.clear();
+    this.sessionById.clear();
   }
 
   private isAllowlisted(request: PhantomwallRequest): boolean {
@@ -365,6 +412,7 @@ export class Phantomwall {
         if (now - session.lastActivityAt > this.sessionTTL) {
           cleanupBehaviorSession(session.id);
           cleanupRateSession(session.id);
+          this.sessionById.delete(session.id);
           this.sessions.delete(key);
         }
       }
@@ -376,6 +424,12 @@ export class Phantomwall {
   }
 
   getSession(sessionId: string): PhantomwallSession | undefined {
+    const key = this.sessionById.get(sessionId);
+    if (key !== undefined) {
+      const session = this.sessions.get(key);
+      if (session && session.id === sessionId) return session;
+      this.sessionById.delete(sessionId);
+    }
     for (const session of this.sessions.values()) {
       if (session.id === sessionId) return session;
     }

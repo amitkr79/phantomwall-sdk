@@ -15,6 +15,8 @@ export interface ShapeshiftOptions {
   devMode?: boolean;
   /** Prefixes exempted from class/id rewriting (e.g. framework utility hooks). */
   ignorePrefixes?: string[];
+  /** Automatically preserve common framework hydration/testing data-* prefixes. Defaults to true. */
+  preserveFrameworkAttrs?: boolean;
 }
 
 export interface ShapeshiftManifest {
@@ -37,6 +39,335 @@ export interface ShapeshiftResult {
 }
 
 const RESERVED_ATTR_PREFIX = 'data-phantomwall';
+const FRAMEWORK_ATTR_PREFIXES = [
+  'data-phantomwall',
+  'data-react',
+  'data-astro',
+  'data-v-',
+  'data-nuxt',
+  'data-next',
+  'data-svelte',
+  'data-hydration',
+  'data-testid',
+];
+
+const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+const NESTING_TAGS = new Set(['section', 'article', 'main']);
+
+interface ParsedAttr {
+  name: string;
+  nameLower: string;
+  /** Exact offset of attribute name inside the tag slice. */
+  nameStart: number;
+  nameEnd: number;
+  /** Exact offset of attribute value inside quotes (or unquoted value), if present. */
+  valueStart: number;
+  valueEnd: number;
+  hasValue: boolean;
+  quote: string;
+  value: string;
+}
+
+type HtmlToken =
+  | { kind: 'text'; raw: string }
+  | { kind: 'comment'; raw: string }
+  | { kind: 'doctype'; raw: string }
+  | { kind: 'raw'; tagName: string; openTag: string; content: string; closeTag: string }
+  | { kind: 'tag'; tagName: string; isClose: boolean; isSelfClosing: boolean; raw: string; attrs: ParsedAttr[] };
+
+function parseTagAttrs(tagRaw: string, startOffset: number): ParsedAttr[] {
+  const attrs: ParsedAttr[] = [];
+  const len = tagRaw.length;
+  let i = startOffset;
+
+  while (i < len) {
+    // Skip whitespace
+    while (i < len && tagRaw.charCodeAt(i) <= 32) i++;
+    if (i >= len || tagRaw[i] === '>' || tagRaw[i] === '/') break;
+
+    const nameStart = i;
+    while (i < len) {
+      const c = tagRaw.charCodeAt(i);
+      if (c <= 32 || c === 61 || c === 62 || c === 47) break; // ws, =, >, /
+      i++;
+    }
+    const nameEnd = i;
+    if (nameEnd === nameStart) {
+      i++;
+      continue;
+    }
+
+    const name = tagRaw.slice(nameStart, nameEnd);
+    let j = i;
+    while (j < len && tagRaw.charCodeAt(j) <= 32) j++;
+
+    if (j < len && tagRaw[j] === '=') {
+      j++;
+      while (j < len && tagRaw.charCodeAt(j) <= 32) j++;
+      if (j < len && (tagRaw[j] === '"' || tagRaw[j] === "'")) {
+        const quote = tagRaw[j]!;
+        j++;
+        const valueStart = j;
+        while (j < len && tagRaw[j] !== quote) j++;
+        const valueEnd = j;
+        if (j < len) j++; // consume closing quote
+        attrs.push({
+          name,
+          nameLower: name.toLowerCase(),
+          nameStart,
+          nameEnd,
+          valueStart,
+          valueEnd,
+          hasValue: true,
+          quote,
+          value: tagRaw.slice(valueStart, valueEnd),
+        });
+        i = j;
+      } else {
+        const valueStart = j;
+        while (j < len && tagRaw.charCodeAt(j) > 32 && tagRaw[j] !== '>') j++;
+        const valueEnd = j;
+        attrs.push({
+          name,
+          nameLower: name.toLowerCase(),
+          nameStart,
+          nameEnd,
+          valueStart,
+          valueEnd,
+          hasValue: true,
+          quote: '',
+          value: tagRaw.slice(valueStart, valueEnd),
+        });
+        i = j;
+      }
+    } else {
+      attrs.push({
+        name,
+        nameLower: name.toLowerCase(),
+        nameStart,
+        nameEnd,
+        valueStart: nameEnd,
+        valueEnd: nameEnd,
+        hasValue: false,
+        quote: '',
+        value: '',
+      });
+      i = j;
+    }
+  }
+
+  return attrs;
+}
+
+function findRawCloseTag(html: string, fromIdx: number, tagName: string): { contentEnd: number; closeEnd: number } | null {
+  const target = `</${tagName}`;
+  const lower = html.toLowerCase();
+  let pos = fromIdx;
+
+  while (pos < html.length) {
+    const idx = lower.indexOf(target, pos);
+    if (idx === -1) return null;
+    const afterIdx = idx + target.length;
+    const nextCh = lower[afterIdx];
+    if (nextCh === '>' || nextCh === ' ' || nextCh === '\t' || nextCh === '\n' || nextCh === '\r' || nextCh === '/') {
+      const closeGt = html.indexOf('>', afterIdx);
+      if (closeGt === -1) return null;
+      return { contentEnd: idx, closeEnd: closeGt + 1 };
+    }
+    pos = afterIdx;
+  }
+  return null;
+}
+
+/**
+ * Zero-dependency O(n) linear-time HTML state-machine tokenizer.
+ * Safely skips comments, doctypes, and raw-text tags (<script>, <style>, <textarea>, <title>)
+ * with zero backtracking regexes on HTML markup.
+ */
+function tokenizeHtml(html: string): HtmlToken[] {
+  const tokens: HtmlToken[] = [];
+  const len = html.length;
+  let i = 0;
+
+  while (i < len) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) {
+      tokens.push({ kind: 'text', raw: html.slice(i) });
+      break;
+    }
+    if (lt > i) {
+      tokens.push({ kind: 'text', raw: html.slice(i, lt) });
+    }
+
+    // Comment <!-- ... -->
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      if (end === -1) {
+        tokens.push({ kind: 'comment', raw: html.slice(lt) });
+        break;
+      }
+      tokens.push({ kind: 'comment', raw: html.slice(lt, end + 3) });
+      i = end + 3;
+      continue;
+    }
+
+    // Doctype / declaration <!...>
+    if (html[lt + 1] === '!') {
+      const gt = html.indexOf('>', lt + 2);
+      if (gt === -1) {
+        tokens.push({ kind: 'doctype', raw: html.slice(lt) });
+        break;
+      }
+      tokens.push({ kind: 'doctype', raw: html.slice(lt, gt + 1) });
+      i = gt + 1;
+      continue;
+    }
+
+    // Closing or opening tag
+    let cursor = lt + 1;
+    const isClose = html[cursor] === '/';
+    if (isClose) cursor++;
+
+    const nameStart = cursor;
+    while (cursor < len) {
+      const ch = html.charCodeAt(cursor);
+      const isAlphaNum =
+        (ch >= 48 && ch <= 57) ||
+        (ch >= 65 && ch <= 90) ||
+        (ch >= 97 && ch <= 122) ||
+        ch === 45 ||
+        ch === 95 ||
+        ch === 58;
+      if (!isAlphaNum) break;
+      cursor++;
+    }
+
+    if (cursor === nameStart) {
+      // Stray '<' treated as literal text
+      tokens.push({ kind: 'text', raw: '<' });
+      i = lt + 1;
+      continue;
+    }
+
+    const tagName = html.slice(nameStart, cursor).toLowerCase();
+
+    // Scan to closing '>' respecting quoted attribute values
+    let inQuote: string | null = null;
+    let scan = cursor;
+    while (scan < len) {
+      const ch = html[scan]!;
+      if (inQuote) {
+        if (ch === inQuote) inQuote = null;
+      } else if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (ch === '>') {
+        break;
+      }
+      scan++;
+    }
+
+    if (scan >= len) {
+      // Unclosed tag at EOF — emit verbatim as text to stay safe & linear
+      tokens.push({ kind: 'text', raw: html.slice(lt) });
+      break;
+    }
+
+    const tagRaw = html.slice(lt, scan + 1);
+    const isSelfClosing = !isClose && /\/\s*>$/.test(tagRaw);
+
+    if (!isClose && !isSelfClosing && RAW_TEXT_TAGS.has(tagName)) {
+      const closeInfo = findRawCloseTag(html, scan + 1, tagName);
+      if (closeInfo) {
+        tokens.push({
+          kind: 'raw',
+          tagName,
+          openTag: tagRaw,
+          content: html.slice(scan + 1, closeInfo.contentEnd),
+          closeTag: html.slice(closeInfo.contentEnd, closeInfo.closeEnd),
+        });
+        i = closeInfo.closeEnd;
+        continue;
+      }
+    }
+
+    const attrs = isClose ? [] : parseTagAttrs(tagRaw, cursor - lt);
+    tokens.push({ kind: 'tag', tagName, isClose, isSelfClosing, raw: tagRaw, attrs });
+    i = scan + 1;
+  }
+
+  return tokens;
+}
+
+function shouldIgnoreAttr(attrNameLower: string, ignorePrefixes: string[], preserveFrameworkAttrs: boolean): boolean {
+  if (attrNameLower.startsWith(RESERVED_ATTR_PREFIX)) return true;
+  if (preserveFrameworkAttrs) {
+    for (const prefix of FRAMEWORK_ATTR_PREFIXES) {
+      if (attrNameLower.startsWith(prefix)) return true;
+    }
+  }
+  return shouldIgnore(attrNameLower, ignorePrefixes);
+}
+
+function rewriteTagWithManifest(
+  token: Extract<HtmlToken, { kind: 'tag' }>,
+  manifest: ShapeshiftManifest,
+  opts: { rewriteClasses: boolean; rewriteIds: boolean; rewriteDataAttrs: boolean },
+): string {
+  if (token.isClose || token.attrs.length === 0) return token.raw;
+
+  const edits: Array<{ start: number; end: number; replacement: string }> = [];
+
+  for (const attr of token.attrs) {
+    if (opts.rewriteClasses && attr.nameLower === 'class' && attr.hasValue) {
+      const mapped = attr.value
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(cls => manifest.classes[cls] ?? cls)
+        .join(' ');
+      if (mapped !== attr.value) {
+        edits.push({ start: attr.valueStart, end: attr.valueEnd, replacement: mapped });
+      }
+    } else if (opts.rewriteIds && (attr.nameLower === 'id' || attr.nameLower === 'for') && attr.hasValue) {
+      const trimmed = attr.value.trim();
+      const mapped = manifest.ids[trimmed];
+      if (mapped) {
+        edits.push({ start: attr.valueStart, end: attr.valueEnd, replacement: mapped });
+      }
+    } else if (
+      opts.rewriteIds &&
+      (attr.nameLower === 'aria-labelledby' || attr.nameLower === 'aria-describedby') &&
+      attr.hasValue
+    ) {
+      const mapped = attr.value
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(id => manifest.ids[id] ?? id)
+        .join(' ');
+      if (mapped !== attr.value) {
+        edits.push({ start: attr.valueStart, end: attr.valueEnd, replacement: mapped });
+      }
+    } else if (opts.rewriteDataAttrs && attr.nameLower.startsWith('data-')) {
+      const mappedAttr = manifest.attrs[attr.nameLower];
+      if (mappedAttr) {
+        edits.push({ start: attr.nameStart, end: attr.nameEnd, replacement: mappedAttr });
+      }
+    }
+  }
+
+  if (edits.length === 0) return token.raw;
+
+  edits.sort((a, b) => a.start - b.start);
+  let out = '';
+  let last = 0;
+  for (const edit of edits) {
+    out += token.raw.slice(last, edit.start) + edit.replacement;
+    last = edit.end;
+  }
+  out += token.raw.slice(last);
+  return out;
+}
 
 function fnv1a(input: string): string {
   let h = 0x811c9dc5;
@@ -61,10 +392,6 @@ function shouldIgnore(name: string, ignorePrefixes: string[]): boolean {
     if (name.startsWith(prefix)) return true;
   }
   return false;
-}
-
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function makeObfuscatedName(prefix: string, original: string, seed: string, used: Set<string>): string {
@@ -264,6 +591,7 @@ export function shapeshiftHtml(html: string, options: ShapeshiftOptions): Shapes
     maxNestingDepth = 2,
     devMode = process.env.NODE_ENV === 'development',
     ignorePrefixes = [],
+    preserveFrameworkAttrs = true,
   } = options;
 
   const manifest: ShapeshiftManifest = {
@@ -277,122 +605,89 @@ export function shapeshiftHtml(html: string, options: ShapeshiftOptions): Shapes
   const usedIds = new Set<string>();
   const usedAttrs = new Set<string>();
 
-  // Pass 1: Collect unique class names, IDs, and data-* attributes from HTML tags
-  // Skip contents of <script> and <style> when scanning attributes.
-  const scanSource = html
-    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, '');
+  const tokens = tokenizeHtml(html);
 
-  if (rewriteClasses) {
-    const classRegex = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-    let m: RegExpExecArray | null;
-    while ((m = classRegex.exec(scanSource)) !== null) {
-      const value = m[1] ?? m[2] ?? '';
-      for (const token of value.trim().split(/\s+/)) {
-        if (!token || manifest.classes[token] || shouldIgnore(token, ignorePrefixes)) continue;
-        manifest.classes[token] = makeObfuscatedName('pw_', token, seed, usedClasses);
+  // Pass 1: Collect unique class names, IDs, and data-* attributes strictly from parsed HTML tags
+  for (const token of tokens) {
+    if (token.kind !== 'tag' || token.isClose) continue;
+    for (const attr of token.attrs) {
+      if (rewriteClasses && attr.nameLower === 'class' && attr.hasValue) {
+        for (const cls of attr.value.trim().split(/\s+/)) {
+          if (!cls || manifest.classes[cls] || shouldIgnore(cls, ignorePrefixes)) continue;
+          manifest.classes[cls] = makeObfuscatedName('pw_', cls, seed, usedClasses);
+        }
+      } else if (rewriteIds && attr.nameLower === 'id' && attr.hasValue) {
+        const id = attr.value.trim();
+        if (id && !manifest.ids[id] && !shouldIgnore(id, ignorePrefixes)) {
+          manifest.ids[id] = makeObfuscatedName('pwi_', id, seed, usedIds);
+        }
+      } else if (
+        rewriteDataAttrs &&
+        attr.nameLower.startsWith('data-') &&
+        !shouldIgnoreAttr(attr.nameLower, ignorePrefixes, preserveFrameworkAttrs) &&
+        !manifest.attrs[attr.nameLower]
+      ) {
+        manifest.attrs[attr.nameLower] = makeObfuscatedName('data-pw-', attr.nameLower, seed, usedAttrs);
       }
     }
   }
 
-  if (rewriteIds) {
-    const idRegex = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-    let m: RegExpExecArray | null;
-    while ((m = idRegex.exec(scanSource)) !== null) {
-      const id = (m[1] ?? m[2] ?? '').trim();
-      if (!id || manifest.ids[id] || shouldIgnore(id, ignorePrefixes)) continue;
-      manifest.ids[id] = makeObfuscatedName('pwi_', id, seed, usedIds);
-    }
-  }
+  // Pass 2: Emit transformed tokens in linear time (with optional display:contents nesting)
+  const output: string[] = [];
+  const nestingStack: Array<{ tagName: string; depth: number }> = [];
+  let blockCounter = 0;
 
-  if (rewriteDataAttrs) {
-    const attrRegex = /\s(data-[a-zA-Z0-9_-]+)(?=\s|=|>|\/)/g;
-    let m: RegExpExecArray | null;
-    while ((m = attrRegex.exec(scanSource)) !== null) {
-      const attr = m[1]!;
-      if (attr.startsWith(RESERVED_ATTR_PREFIX) || manifest.attrs[attr] || shouldIgnore(attr, ignorePrefixes)) {
-        continue;
+  for (const token of tokens) {
+    if (token.kind === 'text' || token.kind === 'comment' || token.kind === 'doctype') {
+      output.push(token.raw);
+      continue;
+    }
+
+    if (token.kind === 'raw') {
+      if (token.tagName === 'style') {
+        output.push(token.openTag, rewriteCssSelectors(token.content, manifest), token.closeTag);
+      } else {
+        output.push(token.openTag, token.content, token.closeTag);
       }
-      manifest.attrs[attr] = makeObfuscatedName('data-pw-', attr, seed, usedAttrs);
-    }
-  }
-
-  // Pass 2: Rewrite <style> blocks with CSS specificity preservation
-  let result = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_full, open: string, css: string, close: string) => {
-    return `${open}${rewriteCssSelectors(css, manifest)}${close}`;
-  });
-
-  // Pass 3: Rewrite HTML attributes outside <script> and <style>
-  const segments = result.split(/(<(?:script|style)\b[\s\S]*?<\/(?:script|style)>)/gi);
-  for (let s = 0; s < segments.length; s++) {
-    const seg = segments[s]!;
-    if (/^<(?:script|style)\b/i.test(seg)) continue;
-
-    let updated = seg;
-
-    if (rewriteClasses && Object.keys(manifest.classes).length > 0) {
-      updated = updated.replace(/\bclass\s*=\s*("([^"]*)"|'([^']*)')/gi, (_m, _q: string, dq?: string, sq?: string) => {
-        const quote = dq !== undefined ? '"' : "'";
-        const value = dq ?? sq ?? '';
-        const mapped = value
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-          .map(cls => manifest.classes[cls] ?? cls)
-          .join(' ');
-        return `class=${quote}${mapped}${quote}`;
-      });
+      continue;
     }
 
-    if (rewriteIds && Object.keys(manifest.ids).length > 0) {
-      updated = updated.replace(/\b(id|for)\s*=\s*("([^"]*)"|'([^']*)')/gi, (match, attrName: string, _q: string, dq?: string, sq?: string) => {
-        const quote = dq !== undefined ? '"' : "'";
-        const value = (dq ?? sq ?? '').trim();
-        const mapped = manifest.ids[value];
-        return mapped ? `${attrName}=${quote}${mapped}${quote}` : match;
-      });
-
-      updated = updated.replace(/\baria-labelledby\s*=\s*("([^"]*)"|'([^']*)')/gi, (_m, _q: string, dq?: string, sq?: string) => {
-        const quote = dq !== undefined ? '"' : "'";
-        const value = dq ?? sq ?? '';
-        const mapped = value
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-          .map(id => manifest.ids[id] ?? id)
-          .join(' ');
-        return `aria-labelledby=${quote}${mapped}${quote}`;
-      });
-    }
-
-    if (rewriteDataAttrs) {
-      for (const [origAttr, mappedAttr] of Object.entries(manifest.attrs)) {
-        const attrPattern = new RegExp(`(\\s)${escapeRegExp(origAttr)}(?=\\s|=|>|/)`, 'g');
-        updated = updated.replace(attrPattern, `$1${mappedAttr}`);
+    if (token.isClose) {
+      if (varyNesting && NESTING_TAGS.has(token.tagName)) {
+        for (let s = nestingStack.length - 1; s >= 0; s--) {
+          if (nestingStack[s]!.tagName === token.tagName) {
+            const popped = nestingStack.splice(s, 1)[0]!;
+            output.push('</div>'.repeat(popped.depth));
+            break;
+          }
+        }
       }
+      output.push(token.raw);
+      continue;
     }
 
-    segments[s] = updated;
-  }
+    output.push(
+      rewriteTagWithManifest(token, manifest, { rewriteClasses, rewriteIds, rewriteDataAttrs }),
+    );
 
-  result = segments.join('');
-
-  // Pass 4: Optional deterministic visual-preserving wrapper nesting (display:contents)
-  if (varyNesting && maxNestingDepth > 0) {
-    let blockCounter = 0;
-    result = result.replace(/(<(?:section|article|main)\b[^>]*>)([\s\S]*?)(<\/(?:section|article|main)>)/gi, (_m, open: string, inner: string, close: string) => {
+    if (varyNesting && maxNestingDepth > 0 && !token.isSelfClosing && NESTING_TAGS.has(token.tagName)) {
       const idx = blockCounter++;
       const depth = 1 + Math.floor(seededRand(seed, `nest:${idx}`) * maxNestingDepth);
       const wrappersOpen = Array.from(
         { length: depth },
         (_, d) => `<div data-phantomwall-w="${fnv1a(`${seed}:${idx}:${d}`)}" style="display:contents">`,
       ).join('');
-      const wrappersClose = '</div>'.repeat(depth);
-      return `${open}${wrappersOpen}${inner}${wrappersClose}${close}`;
-    });
+      output.push(wrappersOpen);
+      nestingStack.push({ tagName: token.tagName, depth });
+    }
   }
 
-  const out: ShapeshiftResult = { html: result, manifest };
+  // Close any unclosed nesting wrappers safely
+  for (let s = nestingStack.length - 1; s >= 0; s--) {
+    output.push('</div>'.repeat(nestingStack[s]!.depth));
+  }
+
+  const out: ShapeshiftResult = { html: output.join(''), manifest };
 
   if (devMode) {
     out.sourceMap = {

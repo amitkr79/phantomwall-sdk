@@ -89,7 +89,7 @@ export class PhantomwallOtelInstrumentation {
   }
 
   async traceStage<T>(
-    stage: 'detection' | 'scoring' | 'transformation',
+    stage: 'detection' | 'scoring' | 'transformation' | 'seo_verify' | 'poi_verify' | 'fragment_deliver',
     attributes: Record<string, string | number | boolean>,
     fn: () => Promise<T> | T,
   ): Promise<T> {

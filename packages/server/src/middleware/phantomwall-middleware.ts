@@ -3,6 +3,7 @@ import {
   Phantomwall,
   type PhantomwallConfig,
   type PhantomwallRequest,
+  type PhantomwallSession,
   type PhantomwallMiddlewareResult,
   type InteractionProof,
   type ContentMode,
@@ -61,6 +62,27 @@ const METRICS_ENDPOINT = '/__phantomwall/metrics';
 const SDK_VERSION = '0.1.0';
 const ALLOWED_PROOF_TYPES = new Set(['scroll', 'mouse', 'focus', 'resize', 'keypress', 'click']);
 const MAX_PROOFS_PER_BATCH = 100;
+const MAX_POISONED_HASHES = 50_000;
+
+export type FailPolicy = 'open' | 'closed';
+
+export interface RouteFailPolicyRule {
+  match: string;
+  policy: FailPolicy;
+}
+
+/**
+ * Minimal structural OpenTelemetry hook compatible with PhantomwallOtelInstrumentation
+ * without introducing a runtime dependency on @phantomwall/otel.
+ */
+export interface OtelHook {
+  traceStage?<T>(
+    stage: 'detection' | 'scoring' | 'transformation' | 'seo_verify' | 'poi_verify' | 'fragment_deliver',
+    attributes: Record<string, string | number | boolean>,
+    fn: () => Promise<T> | T,
+  ): Promise<T>;
+  recordMetrics?(action: string, score: number, latencyMs: number): void;
+}
 
 export interface RouteSeverityRule {
   match: string;
@@ -134,6 +156,14 @@ export interface PhantomwallMiddlewareOptions {
   trustTlsHeaders?: boolean;
   /** Opt-in: emit diagnostic X-Phantomwall-* response headers. Defaults to false for OpSec. */
   debugHeaders?: boolean;
+  /** Shadow / dry-run mode: evaluates and emits shadow_decision events without blocking or mutating HTML. */
+  dryRun?: boolean;
+  /** Default failure policy when detection times out, errors, or circuit breaker is open. Defaults to 'open'. */
+  failPolicy?: FailPolicy;
+  /** Optional per-route fail-open / fail-closed policy overrides. */
+  routeFailPolicies?: RouteFailPolicyRule[];
+  /** Optional OpenTelemetry instrumentation hook. */
+  otel?: OtelHook;
 }
 
 export class PhantomwallMiddleware {
@@ -159,6 +189,10 @@ export class PhantomwallMiddleware {
   private readonly poiDifficulty: number;
   private readonly trustTlsHeaders: boolean;
   private readonly debugHeaders: boolean;
+  private readonly dryRun: boolean;
+  private readonly failPolicy: FailPolicy;
+  private readonly routeFailPolicies?: RouteFailPolicyRule[];
+  private readonly otel?: OtelHook;
   private readonly startedAt = Date.now();
   private readonly onSearchBotVerified?: (event: SearchBotBypassEvent) => void;
   private readonly onShapeshiftSourceMap?: (sessionId: string, sourceMap: ShapeshiftSourceMap) => void;
@@ -177,6 +211,10 @@ export class PhantomwallMiddleware {
     this.poiDifficulty = options.poiDifficulty ?? 3;
     this.trustTlsHeaders = options.trustTlsHeaders ?? false;
     this.debugHeaders = options.debugHeaders ?? false;
+    this.dryRun = options.dryRun ?? false;
+    this.failPolicy = options.failPolicy ?? 'open';
+    this.routeFailPolicies = options.routeFailPolicies;
+    this.otel = options.otel;
 
     this.phantomwall = new Phantomwall(options.config);
     this.fragments = new FragmentDeliveryManager({
@@ -281,27 +319,69 @@ export class PhantomwallMiddleware {
     return `${PHANTOMWALL_COOKIE}=${sessionId}; Path=/; HttpOnly${secureFlag}; SameSite=Strict; Max-Age=1800`;
   }
 
+  private resolveFailPolicy(url: string): FailPolicy {
+    if (!this.routeFailPolicies || this.routeFailPolicies.length === 0) return this.failPolicy;
+    const pathname = url.split('?')[0] ?? url;
+    for (const rule of this.routeFailPolicies) {
+      if (rule.match === '*') return rule.policy;
+      if (rule.match.endsWith('/*')) {
+        const prefix = rule.match.slice(0, -1);
+        if (pathname === rule.match.slice(0, -2) || pathname.startsWith(prefix)) {
+          return rule.policy;
+        }
+      } else if (rule.match.endsWith('*')) {
+        if (pathname.startsWith(rule.match.slice(0, -1))) return rule.policy;
+      } else if (pathname === rule.match) {
+        return rule.policy;
+      }
+    }
+    return this.failPolicy;
+  }
+
+  private async runStage<T>(
+    stage: 'detection' | 'scoring' | 'transformation' | 'seo_verify' | 'poi_verify' | 'fragment_deliver',
+    attributes: Record<string, string | number | boolean>,
+    fn: () => Promise<T> | T,
+  ): Promise<T> {
+    if (this.otel?.traceStage) {
+      return this.otel.traceStage(stage, attributes, fn);
+    }
+    return await fn();
+  }
+
+  private async hydrateSessionFromStore(sessionId: string | null): Promise<void> {
+    if (!sessionId || this.phantomwall.getSession(sessionId)) return;
+    try {
+      const stored = await this.sessionStore.get(sessionId);
+      if (stored && typeof stored === 'object' && 'id' in stored && 'ip' in stored && 'userAgent' in stored) {
+        this.phantomwall.importSession(stored as PhantomwallSession);
+      }
+    } catch {
+      // Non-fatal: continue with fresh in-memory session
+    }
+  }
+
   async handle(
     req: NormalizedRequest,
     res: NormalizedResponse,
   ): Promise<PhantomwallMiddlewareResult | null> {
     if (req.url === INIT_ENDPOINT && req.method === 'POST') {
-      this.handleInitRequest(req, res);
+      await this.handleInitRequest(req, res);
       return null;
     }
 
     if (req.url === POI_VERIFY_ENDPOINT && req.method === 'POST') {
-      this.handlePoiVerify(req, res);
+      await this.runStage('poi_verify', { 'http.url': req.url }, () => this.handlePoiVerify(req, res));
       return null;
     }
 
     if ((req.url === PROOF_ENDPOINT || req.url === TELEMETRY_ENDPOINT) && req.method === 'POST') {
-      this.handleProofSubmission(req, res);
+      await this.handleProofSubmission(req, res);
       return null;
     }
 
     if (req.url.startsWith(SHARD_ENDPOINT)) {
-      this.handleShardRequest(req, res);
+      await this.runStage('fragment_deliver', { 'http.method': req.method }, () => this.handleShardRequest(req, res));
       return null;
     }
 
@@ -370,11 +450,20 @@ export class PhantomwallMiddleware {
       return null;
     }
 
-    // Circuit breaker fail-open: never block legitimate traffic on SDK errors
+    const effectiveFailPolicy = this.resolveFailPolicy(req.url);
+
+    // Circuit breaker handling: fail open by default, or 503 if route requires fail-closed
     if (this.circuitBreaker.isOpen()) {
       this.setDebugHeader(res, 'X-Phantomwall-Bypass', 'circuit_breaker');
+      if (effectiveFailPolicy === 'closed' && !this.dryRun) {
+        res.statusCode = 503;
+        res.end('Service Unavailable');
+      }
       return null;
     }
+
+    // Hydrate cross-instance session from SessionStore if not in local cache
+    await this.hydrateSessionFromStore(this.extractSessionId(req));
 
     const config = this.phantomwall.getConfig();
     const effectiveMode = matchRouteMode(req.url, this.routeModes, config.mode);
@@ -387,10 +476,12 @@ export class PhantomwallMiddleware {
       const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
       claimedBot = detectSearchBotClaim(ua);
       if (claimedBot) {
-        const verification = await verifySearchBotIdentity(req.ip, claimedBot, {
-          verifyViaDNS: config.seo.verifyViaDNS,
-          verifyViaASN: config.seo.verifyViaASN,
-        });
+        const verification = await this.runStage('seo_verify', { 'phantomwall.claimed_bot': claimedBot }, () =>
+          verifySearchBotIdentity(req.ip, claimedBot!, {
+            verifyViaDNS: config.seo.verifyViaDNS,
+            verifyViaASN: config.seo.verifyViaASN,
+          }),
+        );
         verifiedSearchBot = verification.verified;
         verifiedMethod = verification.method;
       }
@@ -411,15 +502,26 @@ export class PhantomwallMiddleware {
     const startMs = Date.now();
     let result: PhantomwallMiddlewareResult;
     try {
-      const outcome = await withTimeout(this.phantomwall.evaluate(phantomwallReq), this.detectionTimeoutMs);
+      const outcome = await this.runStage('detection', { 'http.method': req.method, 'http.url': req.url }, () =>
+        withTimeout(this.phantomwall.evaluate(phantomwallReq), this.detectionTimeoutMs),
+      );
       if (outcome.timedOut) {
         this.metrics.recordError();
         this.circuitBreaker.recordFailure();
-        this.logger.warn('Detection pipeline timed out — failing open', {
-          latencyMs: Date.now() - startMs,
-          action: 'allow',
-        });
+        this.logger.warn(
+          effectiveFailPolicy === 'closed'
+            ? 'Detection pipeline timed out — failing closed'
+            : 'Detection pipeline timed out — failing open',
+          {
+            latencyMs: Date.now() - startMs,
+            action: effectiveFailPolicy === 'closed' ? 'error_503' : 'allow',
+          },
+        );
         this.setDebugHeader(res, 'X-Phantomwall-Bypass', 'detection_timeout');
+        if (effectiveFailPolicy === 'closed' && !this.dryRun) {
+          res.statusCode = 503;
+          res.end('Service Unavailable');
+        }
         return null;
       }
       result = outcome.value;
@@ -427,16 +529,33 @@ export class PhantomwallMiddleware {
     } catch (err) {
       this.metrics.recordError();
       this.circuitBreaker.recordFailure();
-      this.logger.error('Detection pipeline error — failing open', {
-        meta: { error: err instanceof Error ? err.message : String(err) },
-      });
+      this.logger.error(
+        effectiveFailPolicy === 'closed'
+          ? 'Detection pipeline error — failing closed'
+          : 'Detection pipeline error — failing open',
+        {
+          meta: { error: err instanceof Error ? err.message : String(err) },
+        },
+      );
       this.setDebugHeader(res, 'X-Phantomwall-Bypass', 'detection_error');
+      if (effectiveFailPolicy === 'closed' && !this.dryRun) {
+        res.statusCode = 503;
+        res.end('Service Unavailable');
+      }
       return null;
+    }
+
+    // Persist session to unified SessionStore for horizontal scaling
+    try {
+      await this.sessionStore.set(result.session.id, result.session, undefined, req.ip);
+    } catch {
+      // Non-fatal: keep request serving
     }
 
     const latencyMs = Date.now() - startMs;
     const action = result.assessment.decision.action;
     this.metrics.recordRequest(action, result.assessment.score, latencyMs);
+    this.otel?.recordMetrics?.(action, result.assessment.score, latencyMs);
 
     if (result.assessment.score > 0) {
       this.events.emit('threat', {
@@ -445,7 +564,15 @@ export class PhantomwallMiddleware {
         action,
       });
     }
-    if (action === 'block' || action === 'poison' || action === 'challenge') {
+    if (this.dryRun) {
+      this.events.emit('shadow_decision', {
+        sessionId: result.session.id,
+        wouldAction: action,
+        score: result.assessment.score,
+        url: req.url,
+      });
+      this.setDebugHeader(res, 'X-Phantomwall-Shadow', action);
+    } else if (action === 'block' || action === 'poison' || action === 'challenge') {
       this.events.emit(action, {
         sessionId: result.session.id,
         score: result.assessment.score,
@@ -484,7 +611,7 @@ export class PhantomwallMiddleware {
       this.setDebugHeader(res, 'X-Phantomwall-SEO', 'unverified');
     }
 
-    if (result.assessment.decision.action === 'block') {
+    if (result.assessment.decision.action === 'block' && !this.dryRun) {
       res.statusCode = 403;
       res.end('Forbidden');
       return null;
@@ -499,28 +626,35 @@ export class PhantomwallMiddleware {
     requestUrl = '/',
     options?: { verifiedSearchBot?: boolean },
   ): Promise<string> {
-    const config = this.phantomwall.getConfig();
-    const effectiveMode: ContentMode = matchRouteMode(requestUrl, this.routeModes, config.mode);
-
-    // Verified search bots in hybrid mode always receive clean, unmodified semantic HTML
-    if (effectiveMode === 'hybrid' && options?.verifiedSearchBot) {
+    if (this.dryRun) {
       return html;
     }
+    return this.runStage(
+      'transformation',
+      { 'http.url': requestUrl, 'phantomwall.action': result.assessment.decision.action },
+      async () => {
+        const config = this.phantomwall.getConfig();
+        const effectiveMode: ContentMode = matchRouteMode(requestUrl, this.routeModes, config.mode);
 
-    const { action } = result.assessment.decision;
+        // Verified search bots in hybrid mode always receive clean, unmodified semantic HTML
+        if (effectiveMode === 'hybrid' && options?.verifiedSearchBot) {
+          return html;
+        }
 
-    // 1. Adversarial poisoning (for high-confidence detected bots)
-    if (action === 'poison' && config.protection.poisoning) {
-      try {
-        const mod = await this.getPoison();
-        const intensity = this.resolvePoisonSeverity(requestUrl);
-        const engine = new mod.PoisonEngine({ seed: result.session.watermarkSeed, intensity });
-        html = engine.poisonHTML(html, result.session.watermarkSeed);
-        this.poisonedContentHashes.add(createHash('sha256').update(html).digest('hex'));
-      } catch {
-        // poison failure is non-fatal — fall through
-      }
-    }
+        const { action } = result.assessment.decision;
+
+        // 1. Adversarial poisoning (for high-confidence detected bots)
+        if (action === 'poison' && config.protection.poisoning) {
+          try {
+            const mod = await this.getPoison();
+            const intensity = this.resolvePoisonSeverity(requestUrl);
+            const engine = new mod.PoisonEngine({ seed: result.session.watermarkSeed, intensity });
+            html = engine.poisonHTML(html, result.session.watermarkSeed);
+            this.recordPoisonedHashInternal(createHash('sha256').update(html).digest('hex'));
+          } catch {
+            // poison failure is non-fatal — fall through
+          }
+        }
 
     // 2. Fragmented mode: adaptive AES-256-GCM sharding with HKDF-separated server key
     if (
@@ -583,6 +717,8 @@ export class PhantomwallMiddleware {
     }
 
     return html;
+      },
+    );
   }
 
   private handleShardRequest(req: NormalizedRequest, res: NormalizedResponse): void {
@@ -697,16 +833,32 @@ export class PhantomwallMiddleware {
     res.end(JSON.stringify({ hash, poisoned: this.poisonedContentHashes.has(hash) }));
   }
 
-  recordPoisonedHash(hash: string): void {
+  private recordPoisonedHashInternal(hash: string): void {
+    if (this.poisonedContentHashes.has(hash)) return;
+    if (this.poisonedContentHashes.size >= MAX_POISONED_HASHES) {
+      const oldest = this.poisonedContentHashes.values().next().value;
+      if (oldest !== undefined) this.poisonedContentHashes.delete(oldest);
+    }
     this.poisonedContentHashes.add(hash);
   }
 
-  private handleInitRequest(req: NormalizedRequest, res: NormalizedResponse): void {
+  recordPoisonedHash(hash: string): void {
+    this.recordPoisonedHashInternal(hash);
+  }
+
+  private async handleInitRequest(req: NormalizedRequest, res: NormalizedResponse): Promise<void> {
     const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
     const existingId = this.extractSessionId(req);
+    await this.hydrateSessionFromStore(existingId);
     const session =
       (existingId ? this.phantomwall.getSession(existingId) : undefined) ??
       this.phantomwall.getOrCreateSession(req.ip, ua);
+
+    try {
+      await this.sessionStore.set(session.id, session, undefined, req.ip);
+    } catch {
+      // Non-fatal
+    }
 
     const challenge = createSignedChallenge(this.poiSecret, session.id, {
       difficulty: this.poiDifficulty,
@@ -769,13 +921,15 @@ export class PhantomwallMiddleware {
     res.end('{"ok":true}');
   }
 
-  private handleProofSubmission(req: NormalizedRequest, res: NormalizedResponse): void {
+  private async handleProofSubmission(req: NormalizedRequest, res: NormalizedResponse): Promise<void> {
     const sessionId = this.extractSessionId(req);
     if (!sessionId) {
       res.statusCode = 400;
       res.end('{"error":"missing_session"}');
       return;
     }
+
+    await this.hydrateSessionFromStore(sessionId);
 
     const body = typeof req.body === 'string' ? tryParseJSON(req.body) : req.body;
     if (!body || typeof body !== 'object') {
@@ -827,6 +981,15 @@ export class PhantomwallMiddleware {
 
     for (const proof of accepted) {
       this.phantomwall.receiveProof(sessionId, proof);
+    }
+
+    const updated = this.phantomwall.getSession(sessionId);
+    if (updated) {
+      try {
+        await this.sessionStore.set(updated.id, updated, undefined, updated.ip);
+      } catch {
+        // Non-fatal
+      }
     }
 
     res.statusCode = 204;

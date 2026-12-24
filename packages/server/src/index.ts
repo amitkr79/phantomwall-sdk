@@ -2,6 +2,9 @@ export {
   PhantomwallMiddleware,
   createPhantomwallMiddleware,
   type PhantomwallMiddlewareOptions,
+  type FailPolicy,
+  type RouteFailPolicyRule,
+  type OtelHook,
   type NormalizedRequest,
   type NormalizedResponse,
 } from './middleware/phantomwall-middleware';

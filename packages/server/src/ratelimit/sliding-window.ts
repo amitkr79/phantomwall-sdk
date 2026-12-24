@@ -8,13 +8,15 @@ export class SlidingWindowLimiter {
   private readonly windowMs: number;
   private readonly numBuckets: number;
   private readonly bucketMs: number;
+  private readonly maxEntries: number;
   private readonly entries: Map<string, BucketEntry> = new Map();
 
-  constructor(maxRequests: number, windowMs: number, numBuckets = 6) {
+  constructor(maxRequests: number, windowMs: number, numBuckets = 6, maxEntries = 50_000) {
     this.maxRequests = maxRequests;
     this.windowMs = windowMs;
     this.numBuckets = numBuckets;
     this.bucketMs = Math.ceil(windowMs / numBuckets);
+    this.maxEntries = maxEntries;
     this.startCleanup();
   }
 
@@ -45,11 +47,25 @@ export class SlidingWindowLimiter {
     this.entries.delete(key);
   }
 
+  get size(): number {
+    return this.entries.size;
+  }
+
   private getOrCreateEntry(key: string, now: number): BucketEntry {
     let entry = this.entries.get(key);
     if (entry) {
       this.advanceEntry(entry, now);
+      // LRU promotion
+      this.entries.delete(key);
+      this.entries.set(key, entry);
       return entry;
+    }
+
+    if (this.entries.size >= this.maxEntries) {
+      const oldestKey = this.entries.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.entries.delete(oldestKey);
+      }
     }
 
     entry = {

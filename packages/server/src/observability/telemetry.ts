@@ -184,6 +184,7 @@ export type PhantomwallEventName =
   | 'block'
   | 'poison'
   | 'challenge'
+  | 'shadow_decision'
   | 'session_created'
   | 'session_expired'
   | 'circuit_open'
