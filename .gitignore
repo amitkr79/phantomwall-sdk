@@ -40,3 +40,10 @@ docs/ROADMAP.md
 docs/architecture/SYSTEM_DESIGN.md
 docs/architecture/THREAT_MODEL.md
 docs/architecture/INNOVATION_MAP.md
+
+# Internal scripts (not for public)
+scripts/load-chaos-test.ts
+scripts/soak-test.ts
+scripts/colab_train_behavior_model.ipynb
+scripts/colab_train_sapimouse_kinematic.ipynb
+examples/playground.ts
