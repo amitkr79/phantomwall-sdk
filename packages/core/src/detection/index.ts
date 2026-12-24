@@ -11,14 +11,19 @@ export {
 } from './environment';
 export {
   extractBehaviorFeatures,
+  extractKinematicFeatures,
   scoreWithTinyModel,
   createTinyModelPlugin,
+  createKinematicModelPlugin,
   getDefaultBehaviorModel,
+  getDefaultKinematicModel,
   type LogisticModelSpec,
   type TreeEnsembleModelSpec,
   type DecisionTreeNode,
   type TinyModelSpec,
   type BehaviorFeatureVector,
+  type KinematicFeatureVector,
+  type MouseSample,
   type TinyModelPrediction,
 } from './tiny-model';
 export { analyzeFingerprint, updateFingerprints } from './fingerprint';

@@ -1,5 +1,6 @@
 import type { ClickProofData, DetectionPlugin, PhantomwallSession, ThreatSignal } from '../types';
 import defaultModelData from '../data/behavior-model.json';
+import defaultKinematicModelData from '../data/kinematic-model-gbdt.json';
 
 export interface LogisticModelSpec {
   version: string;
@@ -205,4 +206,162 @@ export function createTinyModelPlugin(
 
 export function getDefaultBehaviorModel(): LogisticModelSpec {
   return defaultModelData as LogisticModelSpec;
+}
+
+export interface MouseSample {
+  timestamp: number;
+  x: number;
+  y: number;
+}
+
+export interface KinematicFeatureVector {
+  meanSpeed: number;
+  speedStd: number;
+  maxSpeed: number;
+  meanAccel: number;
+  straightnessRatio: number;
+  angularVelocityStd: number;
+  dtStd: number;
+  integerCoordsRatio: number;
+}
+
+function arrayStd(values: number[]): number {
+  if (values.length < 2) return 0;
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) sum += values[i]!;
+  const mean = sum / values.length;
+  let variance = 0;
+  for (let i = 0; i < values.length; i++) {
+    const d = values[i]! - mean;
+    variance += d * d;
+  }
+  return Math.sqrt(variance / values.length);
+}
+
+/**
+ * Extracts the exact 8 kinematic features matching `colab_train_sapimouse_kinematic.ipynb`.
+ * Returns null if the burst has fewer than 6 valid samples or negligible movement.
+ */
+export function extractKinematicFeatures(samples: MouseSample[]): KinematicFeatureVector | null {
+  if (samples.length < 6) return null;
+
+  const rawDt: number[] = [];
+  for (let i = 1; i < samples.length; i++) {
+    rawDt.push(samples[i]!.timestamp - samples[i - 1]!.timestamp);
+  }
+  const posDt = rawDt.filter((d) => d > 0).sort((a, b) => a - b);
+  if (posDt.length < 4) return null;
+
+  // Convert float seconds to ms if timestamps look like seconds
+  const medianPosDt = posDt[Math.floor(posDt.length / 2)]!;
+  const dtScale = medianPosDt < 1.0 ? 1000.0 : 1.0;
+
+  const speeds: number[] = [];
+  const dtv: number[] = [];
+  const angles: number[] = [];
+  let totalPath = 0;
+
+  for (let i = 1; i < samples.length; i++) {
+    const dt = (samples[i]!.timestamp - samples[i - 1]!.timestamp) * dtScale;
+    if (dt <= 0) continue;
+    const dx = samples[i]!.x - samples[i - 1]!.x;
+    const dy = samples[i]!.y - samples[i - 1]!.y;
+    const dist = Math.hypot(dx, dy);
+    speeds.push(dist / dt);
+    dtv.push(dt);
+    angles.push(Math.atan2(dy, dx));
+    totalPath += dist;
+  }
+
+  if (speeds.length < 4 || totalPath < 10.0) return null;
+
+  const first = samples[0]!;
+  const last = samples[samples.length - 1]!;
+  const straightDist = Math.hypot(last.x - first.x, last.y - first.y);
+  const straightnessRatio = Math.min(1.0, straightDist / totalPath);
+
+  let speedSum = 0;
+  let maxSpeed = 0;
+  for (let i = 0; i < speeds.length; i++) {
+    const s = speeds[i]!;
+    speedSum += s;
+    if (s > maxSpeed) maxSpeed = s;
+  }
+  const meanSpeed = speedSum / speeds.length;
+
+  let accelSum = 0;
+  let accelCount = 0;
+  for (let i = 1; i < speeds.length; i++) {
+    accelSum += Math.abs(speeds[i]! - speeds[i - 1]!) / Math.max(dtv[i]!, 1e-3);
+    accelCount++;
+  }
+  const meanAccel = accelCount > 0 ? accelSum / accelCount : 0;
+
+  const dAngles: number[] = [];
+  for (let i = 1; i < angles.length; i++) {
+    const diff = angles[i]! - angles[i - 1]!;
+    dAngles.push(Math.atan2(Math.sin(diff), Math.cos(diff)));
+  }
+
+  let intPts = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const p = samples[i]!;
+    if (Number.isInteger(p.x) && Number.isInteger(p.y)) intPts++;
+  }
+
+  return {
+    meanSpeed,
+    speedStd: arrayStd(speeds),
+    maxSpeed,
+    meanAccel,
+    straightnessRatio,
+    angularVelocityStd: dAngles.length > 0 ? arrayStd(dAngles) : 0,
+    dtStd: arrayStd(dtv),
+    integerCoordsRatio: intPts / samples.length,
+  };
+}
+
+export function getDefaultKinematicModel(): TreeEnsembleModelSpec {
+  return defaultKinematicModelData as TreeEnsembleModelSpec;
+}
+
+/**
+ * Wraps the SapiMouse-trained Tiny GBDT kinematic model as a DetectionPlugin.
+ * Scores continuous mouse bursts (`>= 6` samples) in `< 0.01 ms`.
+ */
+export function createKinematicModelPlugin(
+  model: TinyModelSpec = defaultKinematicModelData as TreeEnsembleModelSpec,
+  weight = 0.85,
+): DetectionPlugin {
+  return {
+    name: `tiny-kinematic:${model.version}`,
+    weight,
+    async analyze(session: PhantomwallSession): Promise<ThreatSignal | null> {
+      const mouseProofs = session.interactionProofs.filter((p) => p.type === 'mouse');
+      if (mouseProofs.length < 6) return null;
+
+      const tail = mouseProofs.slice(-25).map((p) => {
+        const d = p.data as { x: number; y: number };
+        return { timestamp: p.timestamp, x: d.x, y: d.y };
+      });
+      const features = extractKinematicFeatures(tail);
+      if (!features) return null;
+
+      const pred = scoreWithTinyModel(features as unknown as Record<string, number>, model);
+      if (pred.probability < 0.35) return null;
+
+      return {
+        source: `ml:kinematic:${model.modelType}`,
+        weight,
+        confidence: Math.min(0.95, 0.55 + pred.probability * 0.4),
+        value: {
+          score: pred.probability,
+          modelVersion: pred.modelVersion,
+          isBot: pred.isBot,
+          features,
+        },
+        timestamp: Date.now(),
+      };
+    },
+  };
 }

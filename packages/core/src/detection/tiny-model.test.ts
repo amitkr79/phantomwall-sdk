@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
   extractBehaviorFeatures,
+  extractKinematicFeatures,
   scoreWithTinyModel,
   createTinyModelPlugin,
+  createKinematicModelPlugin,
   getDefaultBehaviorModel,
+  getDefaultKinematicModel,
+  type MouseSample,
   type TreeEnsembleModelSpec,
 } from './tiny-model';
 import type { ClickProofData, PhantomwallSession } from '../types';
@@ -105,5 +109,58 @@ describe('Tiny ML Behavior Model Inference', () => {
     });
     expect(sig).not.toBeNull();
     expect(sig?.source).toBe('ml:behavior:logistic_regression');
+  });
+
+  it('loads the SapiMouse-trained GBDT model and separates linear CDP bots from curved human bursts', async () => {
+    const model = getDefaultKinematicModel();
+    expect(model.version).toBe('1.0.0-sapimouse-gbdt');
+    expect(model.trees.length).toBe(20);
+
+    // Linear constant-velocity CDP burst with fixed 16ms tick & integer coords
+    const botBurst: MouseSample[] = Array.from({ length: 25 }, (_, i) => ({
+      timestamp: i * 16,
+      x: 100 + i * 20,
+      y: 120 + i * 8,
+    }));
+    const botFeats = extractKinematicFeatures(botBurst);
+    expect(botFeats).not.toBeNull();
+    const botPred = scoreWithTinyModel(botFeats as unknown as Record<string, number>, model);
+    expect(botPred.isBot).toBe(true);
+
+    // Natural variable-timing curved burst with sub-pixel movement
+    const humanBurst: MouseSample[] = [];
+    let t = 0;
+    for (let i = 0; i < 25; i++) {
+      t += 9 + (i % 5) * 14 + (i % 2) * 7;
+      humanBurst.push({
+        timestamp: t,
+        x: 100 + i * 9.3 + Math.sin(i * 0.65) * 18.4,
+        y: 120 + i * 4.1 + Math.cos(i * 0.9) * 14.7,
+      });
+    }
+    const humanFeats = extractKinematicFeatures(humanBurst);
+    expect(humanFeats).not.toBeNull();
+    const humanPred = scoreWithTinyModel(humanFeats as unknown as Record<string, number>, model);
+    expect(humanPred.probability).toBeLessThan(botPred.probability);
+
+    const plugin = createKinematicModelPlugin(model);
+    const botSig = await plugin.analyze(
+      {
+        id: 'kin-test',
+        ip: '127.0.0.1',
+        userAgent: 'Mozilla/5.0 Chrome/126.0.0.0',
+        startedAt: Date.now(),
+        lastActivityAt: Date.now(),
+        requestCount: 1,
+        score: 0,
+        signals: [],
+        interactionProofs: botBurst.map((d, i) => ({ type: 'mouse', timestamp: d.timestamp, data: { x: d.x, y: d.y }, hash: `m${i}` })),
+        shapeshiftSeed: 's',
+        watermarkSeed: 'w',
+      },
+      { ip: '127.0.0.1', method: 'POST', url: '/__phantomwall/proof', headers: {} },
+    );
+    expect(botSig).not.toBeNull();
+    expect(botSig?.source).toBe('ml:kinematic:tree_ensemble');
   });
 });
