@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phantomwall Real Browser Test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #111; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    .ok { color: #166534; font-weight: 600; }
+    .fail { color: #991b1b; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Phantomwall Client — Real Browser Verification</h1>
+  <div class="card">
+    <h2>Live Test Results</h2>
+    <pre id="results">Running...</pre>
+  </div>
+  <div class="card">
+    <h2>CanvasRenderer Output (Rendered as Pixels + ARIA Mirror)</h2>
+    <div id="canvas-root" style="min-height: 220px;"></div>
+  </div>
+  <script src="/packages/client/dist/index.global.js"></script>
+  <script>
+    (async () => {
+      const out = [];
+      const check = (name, ok, detail) => out.push(`${ok ? 'PASS' : 'FAIL'} | ${name}${detail ? ' — ' + detail : ''}`);
+      try {
+        const pw = window.Phantomwall;
+        check('Global bundle loaded', !!pw && !!pw.CanvasRenderer && !!pw.BehaviorCollector && !!pw.EntropyWorkerBridge);
+
+        // 1. Telemetry collector
+        const collector = new pw.BehaviorCollector();
+        collector.record('mouse', { x: 10, y: 20 });
+        collector.record('scroll', { y: 120 });
+        collector.setBatteryState(0.05, false);
+        collector.record('mouse', { x: 99, y: 99 }); // paused
+        check('BehaviorCollector + battery pause', collector.count === 2, `count=${collector.count}`);
+
+        // 2. Real Web Worker entropy calculation
+        const bridge = new pw.EntropyWorkerBridge();
+        const entropy = await bridge.computeEntropy([15, 75, 190, 320, 510, 840]);
+        check('Web Worker entropy offload', bridge.isWorkerActive && entropy > 1.5, `workerActive=${bridge.isWorkerActive} entropy=${entropy.toFixed(2)}`);
+        bridge.dispose();
+
+        // 3. PoI Solver with real SubtleCrypto SHA-256
+        const now = Date.now();
+        const solver = new pw.PoiSolver();
+        const proofs = [
+          { type: 'mouse', timestamp: now - 4000, data: { x: 0, y: 0 }, hash: 'h1' },
+          { type: 'scroll', timestamp: now - 2500, data: { y: 120 }, hash: 'h2' },
+          { type: 'mouse', timestamp: now - 1100, data: { x: 90, y: 60 }, hash: 'h3' },
+          { type: 'scroll', timestamp: now - 200, data: { y: 310 }, hash: 'h4' },
+        ];
+        const ch = { id: 'br-1', difficulty: 1, nonce: 'n1', requiredProofTypes: ['mouse', 'scroll'], issuedAt: now - 5000, expiresAt: now + 60000, level: 'active' };
+        const sol = await solver.solve(ch, proofs, 'browser-sess');
+        const replay = await solver.solve(ch, proofs, 'browser-sess');
+        check('PoiSolver SubtleCrypto + replay block', !!sol && replay === null, sol ? sol.proofDigest.slice(0, 12) + '...' : 'null');
+
+        // 4. ShapeshifterMapper
+        const manifest = pw.ShapeshifterMapper.generateManifest(['price', 'title'], ['data-id'], 'seed-1');
+        const mapper = new pw.ShapeshifterMapper();
+        mapper.initialize('seed-1', manifest);
+        const css = mapper.applyStylesheet('.price { color: green; }');
+        check('ShapeshifterMapper CSS rewrite', css.includes('.' + manifest.classes.price), css);
+
+        // 5. FragmentAssembler WebCrypto check
+        check('FragmentAssembler SubtleCrypto supported', pw.FragmentAssembler.isSupported() === true);
+
+        // 6. CanvasRenderer with heading, paragraph, link, table, ARIA mirror
+        const root = document.getElementById('canvas-root');
+        const renderer = new pw.CanvasRenderer(root, 680, 220);
+        renderer.render(
+          '<h1>Protected Heading</h1>' +
+          '<p>Rendered onto HTML5 Canvas with WCAG aria-live accessibility.</p>' +
+          '<p><a href="#demo">Interactive Canvas Link</a></p>' +
+          '<table><tr><th>Item</th><th>Price</th></tr><tr><td>Widget Pro</td><td>$299.99</td></tr></table>'
+        );
+        const hasCanvas = root.querySelectorAll('canvas').length === 1;
+        const hasAria = !!root.querySelector('[aria-live="polite"]');
+        check('CanvasRenderer pixels + ARIA mirror', hasCanvas && hasAria);
+      } catch (err) {
+        check('Runtime exception', false, err && err.message ? err.message : String(err));
+      }
+      document.getElementById('results').textContent = out.join('\n');
+    })();
+  </script>
+</body>
+</html>

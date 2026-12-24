@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0",
+  "description": "Shared cross-language conformance test fixtures verified by TypeScript, Go, Python, and Ruby SDKs.",
+  "scoringCases": [
+    {
+      "name": "empty_signals",
+      "signals": [],
+      "expectedScore": 0,
+      "expectedLevel": "none",
+      "expectedAction": "allow"
+    },
+    {
+      "name": "single_ai_scraper_signal",
+      "signals": [
+        { "source": "fingerprint:known_bot:ai_scraper", "weight": 1.0, "confidence": 0.95, "score": 1.0 }
+      ],
+      "expectedScore": 100,
+      "expectedLevel": "critical",
+      "expectedAction": "block"
+    },
+    {
+      "name": "single_headless_signal_no_interaction",
+      "signals": [
+        { "source": "fingerprint:known_bot:headless_browser", "weight": 1.0, "confidence": 0.92, "score": 1.0 },
+        { "source": "behavioral:no_interaction", "weight": 0.6, "confidence": 0.5, "score": 0.6 }
+      ],
+      "expectedScore": 99,
+      "expectedLevel": "critical",
+      "expectedAction": "block"
+    },
+    {
+      "name": "medium_signal_triggers_challenge",
+      "signals": [
+        { "source": "behavioral:pattern_analysis", "weight": 0.8, "confidence": 0.7, "score": 0.45 }
+      ],
+      "expectedScore": 45,
+      "expectedLevel": "medium",
+      "expectedAction": "challenge"
+    },
+    {
+      "name": "low_signal_triggers_monitor",
+      "signals": [
+        { "source": "behavioral:pattern_analysis", "weight": 0.8, "confidence": 0.5, "score": 0.25 }
+      ],
+      "expectedScore": 25,
+      "expectedLevel": "low",
+      "expectedAction": "monitor"
+    },
+    {
+      "name": "search_engine_signal_below_block",
+      "signals": [
+        { "source": "fingerprint:known_bot:search_engine", "weight": 0.5, "confidence": 0.9, "score": 0.5 }
+      ],
+      "expectedScore": 50,
+      "expectedLevel": "medium",
+      "expectedAction": "challenge"
+    }
+  ],
+  "fingerprintCases": [
+    {
+      "name": "gptbot_detected",
+      "userAgent": "Mozilla/5.0 (compatible; GPTBot/1.0; +https://openai.com/gptbot)",
+      "headers": { "accept": "text/html" },
+      "expectedBotName": "GPTBot",
+      "expectedCategory": "ai_scraper"
+    },
+    {
+      "name": "claudebot_detected",
+      "userAgent": "ClaudeBot/1.0",
+      "headers": {},
+      "expectedBotName": "ClaudeBot",
+      "expectedCategory": "ai_scraper"
+    },
+    {
+      "name": "curl_detected",
+      "userAgent": "curl/8.4.0",
+      "headers": {},
+      "expectedBotName": "curl",
+      "expectedCategory": "curl_like"
+    },
+    {
+      "name": "normal_chrome_not_matched",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+      "headers": { "accept": "text/html" },
+      "expectedBotName": null,
+      "expectedCategory": null
+    }
+  ]
+}

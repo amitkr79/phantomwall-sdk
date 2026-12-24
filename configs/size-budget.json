@@ -1,0 +1,52 @@
+{
+  "budgets": [
+    {
+      "package": "@phantomwall/client",
+      "entry": "packages/client/dist/index.mjs",
+      "maxSize": "8kb",
+      "maxGzip": "3kb",
+      "critical": true,
+      "note": "Ships to every visitor's browser — must be tiny"
+    },
+    {
+      "package": "@phantomwall/core",
+      "entry": "packages/core/dist/index.mjs",
+      "maxSize": "15kb",
+      "maxGzip": "5kb",
+      "critical": false,
+      "note": "Runs server-side only"
+    },
+    {
+      "package": "@phantomwall/server",
+      "entry": "packages/server/dist/index.mjs",
+      "maxSize": "20kb",
+      "maxGzip": "7kb",
+      "critical": false,
+      "note": "Server-side middleware"
+    },
+    {
+      "package": "@phantomwall/watermark",
+      "entry": "packages/watermark/dist/index.mjs",
+      "maxSize": "10kb",
+      "maxGzip": "4kb",
+      "critical": false,
+      "note": "Server-side, loaded on-demand"
+    },
+    {
+      "package": "@phantomwall/poison",
+      "entry": "packages/poison/dist/index.mjs",
+      "maxSize": "8kb",
+      "maxGzip": "3kb",
+      "critical": false,
+      "note": "Server-side, loaded on-demand"
+    },
+    {
+      "package": "@phantomwall/fragments",
+      "entry": "packages/fragments/dist/index.mjs",
+      "maxSize": "10kb",
+      "maxGzip": "4kb",
+      "critical": false,
+      "note": "Server-side, loaded on-demand"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# Phantomwall — Windsurf Rules
+
+## Project
+
+Phantomwall is an anti-AI-scraping monorepo that protects web content from frontier model crawlers, headless browsers, and automation bots. Content never exists in a scrapable form — this is not a gatekeeper, it is a content transformation layer.
+
+## Stack
+
+TypeScript strict | Turborepo + pnpm | tsup builds | vitest tests | Node >=18
+
+## Packages (dependency order)
+
+1. `@phantomwall/core` — Detection engine, threat scoring, decision logic
+2. `@phantomwall/client` — Browser script (~8KB): behavioral telemetry, PoI, canvas render, fragment assembly
+3. `@phantomwall/server` — HTTP middleware + adapters (Express, Fastify, Koa, generic Node)
+4. `@phantomwall/watermark` — Content DNA watermarking (zero-width unicode + synonym substitution + whitespace)
+5. `@phantomwall/poison` — Adversarial content generation (numeric, temporal, semantic mutation)
+6. `@phantomwall/fragments` — Cryptographic content sharding (AES-256-GCM with chained interaction proofs)
+
+core is the base. client/server depend on core. watermark/poison/fragments are standalone.
+
+## Commands
+
+pnpm install | pnpm build | pnpm test | pnpm typecheck | pnpm lint
+
+## Key Entry Points
+
+- `packages/core/src/engine/phantomwall.ts` — Main class
+- `packages/core/src/types/index.ts` — All types
+- `packages/server/src/middleware/phantomwall-middleware.ts` — Middleware factory
+- `packages/client/src/index.ts` — Browser orchestrator
+
+## Rules
+
+- No `any`. No comments unless WHY is non-obvious. No emojis.
+- Detection is plugin-based: implement `DetectionPlugin`, register with `phantomwall.use()`
+- Client bundle must stay under 12KB minified
+- Do not change: scoring weights, default thresholds, PoI chain protocol, watermark format
+- New adapters follow `packages/server/src/adapters/express.ts` pattern
+- New detectors return `ThreatSignal | null` from their `analyze()` method

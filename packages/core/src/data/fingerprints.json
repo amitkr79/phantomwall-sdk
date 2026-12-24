@@ -1,0 +1,2777 @@
+{
+  "version": "1.1.0",
+  "updatedAt": "2026-12-24",
+  "entries": [
+    {
+      "id": "gptbot",
+      "name": "GPTBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "GPTBot"
+        ],
+        "headers": {
+          "accept": "text/html"
+        }
+      },
+      "confidence": 0.95,
+      "source": "openai.com/gptbot"
+    },
+    {
+      "id": "chatgpt-user",
+      "name": "ChatGPT-User",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ChatGPT-User"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "openai.com/chatgpt-user"
+    },
+    {
+      "id": "claudebot",
+      "name": "ClaudeBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ClaudeBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "anthropic.com"
+    },
+    {
+      "id": "claude-web",
+      "name": "Claude-Web",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Claude-Web"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.93,
+      "source": "anthropic.com"
+    },
+    {
+      "id": "anthropic-ai",
+      "name": "Anthropic",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "anthropic-ai",
+          "Anthropic"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "anthropic.com"
+    },
+    {
+      "id": "ccbot",
+      "name": "CCBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "CCBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "commoncrawl.org"
+    },
+    {
+      "id": "google-extended",
+      "name": "Google-Extended",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Google-Extended"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "google.com"
+    },
+    {
+      "id": "perplexitybot",
+      "name": "PerplexityBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "PerplexityBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "perplexity.ai"
+    },
+    {
+      "id": "bytespider",
+      "name": "Bytespider",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Bytespider"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "bytedance.com"
+    },
+    {
+      "id": "applebot-extended",
+      "name": "Applebot-Extended",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Applebot-Extended"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "apple.com"
+    },
+    {
+      "id": "meta-externalagent",
+      "name": "Meta-ExternalAgent",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Meta-ExternalAgent"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "meta.com"
+    },
+    {
+      "id": "facebookbot",
+      "name": "FacebookBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "FacebookBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "facebook.com"
+    },
+    {
+      "id": "cohere-ai",
+      "name": "cohere-ai",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "cohere-ai"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "cohere.com"
+    },
+    {
+      "id": "diffbot",
+      "name": "Diffbot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Diffbot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "diffbot.com"
+    },
+    {
+      "id": "amazonbot",
+      "name": "Amazonbot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Amazonbot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "amazon.com"
+    },
+    {
+      "id": "youbot",
+      "name": "YouBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "YouBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "you.com"
+    },
+    {
+      "id": "headless-chrome",
+      "name": "HeadlessChrome",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "HeadlessChrome"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "source": "chromium.org"
+    },
+    {
+      "id": "phantomjs",
+      "name": "PhantomJS",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "PhantomJS"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "phantomjs.org"
+    },
+    {
+      "id": "puppeteer",
+      "name": "Puppeteer",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Puppeteer"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "pptr.dev"
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Playwright"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "playwright.dev"
+    },
+    {
+      "id": "selenium",
+      "name": "Selenium",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Selenium"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "selenium.dev"
+    },
+    {
+      "id": "nightmare",
+      "name": "Nightmare",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Nightmare"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "npmjs.com/nightmare"
+    },
+    {
+      "id": "casperjs",
+      "name": "CasperJS",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "CasperJS"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "casperjs.org"
+    },
+    {
+      "id": "slimerjs",
+      "name": "SlimerJS",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "SlimerJS"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "slimerjs.org"
+    },
+    {
+      "id": "htmlunit",
+      "name": "HtmlUnit",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "HtmlUnit"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "source": "htmlunit.sourceforge.net"
+    },
+    {
+      "id": "splash",
+      "name": "Splash",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Splash"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "source": "scrapinghub.com"
+    },
+    {
+      "id": "curl",
+      "name": "curl",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "curl/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "curl.se"
+    },
+    {
+      "id": "wget",
+      "name": "Wget",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Wget/",
+          "wget"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "gnu.org/software/wget"
+    },
+    {
+      "id": "httpie",
+      "name": "HTTPie",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "HTTPie/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "httpie.io"
+    },
+    {
+      "id": "python-requests",
+      "name": "python-requests",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "python-requests/",
+          "python-urllib"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "docs.python-requests.org"
+    },
+    {
+      "id": "go-http-client",
+      "name": "Go-http-client",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Go-http-client/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "golang.org"
+    },
+    {
+      "id": "java-client",
+      "name": "Java HTTP Client",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Java/",
+          "okhttp/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "oracle.com"
+    },
+    {
+      "id": "apache-httpclient",
+      "name": "Apache-HttpClient",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Apache-HttpClient/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "hc.apache.org"
+    },
+    {
+      "id": "node-fetch",
+      "name": "node-fetch",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "node-fetch/",
+          "undici/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.75,
+      "source": "npmjs.com/node-fetch"
+    },
+    {
+      "id": "axios",
+      "name": "axios",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "axios/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.75,
+      "source": "axios-http.com"
+    },
+    {
+      "id": "got",
+      "name": "got",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "got/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.75,
+      "source": "npmjs.com/got"
+    },
+    {
+      "id": "scrapy",
+      "name": "Scrapy",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Scrapy/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "scrapy.org"
+    },
+    {
+      "id": "nutch",
+      "name": "Nutch",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Nutch"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "nutch.apache.org"
+    },
+    {
+      "id": "mj12bot",
+      "name": "MJ12bot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "MJ12bot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "majestic.com"
+    },
+    {
+      "id": "ahrefsbot",
+      "name": "AhrefsBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "AhrefsBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "ahrefs.com"
+    },
+    {
+      "id": "semrushbot",
+      "name": "SemrushBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "SemrushBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "source": "semrush.com"
+    },
+    {
+      "id": "dotbot",
+      "name": "DotBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "DotBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "moz.com"
+    },
+    {
+      "id": "blexbot",
+      "name": "BLEXBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "BLEXBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "webmeup.com"
+    },
+    {
+      "id": "petalbot",
+      "name": "PetalBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "PetalBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "petalsearch.com"
+    },
+    {
+      "id": "yandexbot-scraper",
+      "name": "YandexBot (non-search)",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "YandexImages",
+          "YandexMedia",
+          "YandexDirectDyn"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.75,
+      "source": "yandex.com"
+    },
+    {
+      "id": "barkrowler",
+      "name": "Barkrowler",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Barkrowler"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "source": "babbar.tech"
+    },
+    {
+      "id": "googlebot",
+      "name": "Googlebot",
+      "category": "search_engine",
+      "patterns": {
+        "userAgent": [
+          "Googlebot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "google.com/bot"
+    },
+    {
+      "id": "bingbot",
+      "name": "Bingbot",
+      "category": "search_engine",
+      "patterns": {
+        "userAgent": [
+          "bingbot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "bing.com/bingbot"
+    },
+    {
+      "id": "yandexbot",
+      "name": "YandexBot",
+      "category": "search_engine",
+      "patterns": {
+        "userAgent": [
+          "YandexBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "yandex.com"
+    },
+    {
+      "id": "baiduspider",
+      "name": "Baiduspider",
+      "category": "search_engine",
+      "patterns": {
+        "userAgent": [
+          "Baiduspider"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "baidu.com"
+    },
+    {
+      "id": "duckduckbot",
+      "name": "DuckDuckBot",
+      "category": "search_engine",
+      "patterns": {
+        "userAgent": [
+          "DuckDuckBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "source": "duckduckgo.com"
+    },
+    {
+      "id": "slurp",
+      "name": "Slurp",
+      "category": "search_engine",
+      "patterns": {
+        "userAgent": [
+          "Slurp"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "source": "yahoo.com"
+    },
+    {
+      "id": "oai-searchbot",
+      "name": "OAI-SearchBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "OAI-SearchBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "openai.com"
+    },
+    {
+      "id": "chatgpt-agent",
+      "name": "ChatGPT-Agent",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ChatGPT-Agent"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "openai.com"
+    },
+    {
+      "id": "openai-operator",
+      "name": "OpenAI Operator",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "OpenAI-Operator"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "openai.com"
+    },
+    {
+      "id": "claude-searchbot",
+      "name": "Claude-SearchBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Claude-SearchBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "anthropic.com"
+    },
+    {
+      "id": "claude-user",
+      "name": "Claude-User",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Claude-User"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "anthropic.com"
+    },
+    {
+      "id": "perplexity-user",
+      "name": "Perplexity-User",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Perplexity-User",
+          "PerplexityUser"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "perplexity.ai"
+    },
+    {
+      "id": "meta-externalfetcher",
+      "name": "Meta-ExternalFetcher",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Meta-ExternalFetcher"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "meta.com"
+    },
+    {
+      "id": "meta-webindexer",
+      "name": "Meta-WebIndexer",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Meta-WebIndexer"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "meta.com"
+    },
+    {
+      "id": "google-cloudvertexbot",
+      "name": "Google-CloudVertexBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Google-CloudVertexBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "google.com"
+    },
+    {
+      "id": "google-agent",
+      "name": "Google-Agent",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Google-Agent"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "google.com"
+    },
+    {
+      "id": "gemini-deep-research",
+      "name": "Gemini-Deep-Research",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Gemini-Deep-Research"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "google.com"
+    },
+    {
+      "id": "mistralai-user",
+      "name": "MistralAI-User",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "MistralAI-User"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "mistral.ai"
+    },
+    {
+      "id": "cohere-training-data-crawler",
+      "name": "cohere-training-data-crawler",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "cohere-training-data-crawler"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "cohere.com"
+    },
+    {
+      "id": "duckassistbot",
+      "name": "DuckAssistBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "DuckAssistBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "duckduckgo.com"
+    },
+    {
+      "id": "ai2bot",
+      "name": "AI2Bot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "AI2Bot",
+          "Ai2Bot-Dolma"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "allenai.org"
+    },
+    {
+      "id": "omgili",
+      "name": "omgili",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "omgili/",
+          "omgilibot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "webz.io"
+    },
+    {
+      "id": "webzio-extended",
+      "name": "Webzio-Extended",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Webzio-Extended"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "webz.io"
+    },
+    {
+      "id": "img2dataset",
+      "name": "img2dataset",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "img2dataset"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "github.com/rom1504/img2dataset"
+    },
+    {
+      "id": "laion-crawler",
+      "name": "LAION Crawler",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "LAIONDownloader"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "laion.ai"
+    },
+    {
+      "id": "firecrawl",
+      "name": "Firecrawl",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Firecrawl/",
+          "FirecrawlAgent"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "firecrawl.dev"
+    },
+    {
+      "id": "crawl4ai",
+      "name": "Crawl4AI",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Crawl4AI"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "github.com/unclecode/crawl4ai"
+    },
+    {
+      "id": "browser-use",
+      "name": "Browser-Use",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "browser-use"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "github.com/browser-use/browser-use"
+    },
+    {
+      "id": "stagehand",
+      "name": "Stagehand",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Stagehand/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "stagehand.dev"
+    },
+    {
+      "id": "jina-reader",
+      "name": "Jina Reader",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "JinaReader",
+          "r.jina.ai"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "jina.ai"
+    },
+    {
+      "id": "exa-bot",
+      "name": "ExaBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ExaBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "exa.ai"
+    },
+    {
+      "id": "tavily-bot",
+      "name": "TavilyBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "TavilyBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "tavily.com"
+    },
+    {
+      "id": "kagibot",
+      "name": "KagiBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "KagiBot",
+          "Kagi-Fetcher"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "kagi.com"
+    },
+    {
+      "id": "iaskspider",
+      "name": "iaskspider",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "iaskspider/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "iask.ai"
+    },
+    {
+      "id": "isscyberriskcrawler",
+      "name": "ISSCyberRiskCrawler",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ISSCyberRiskCrawler"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "iss.com"
+    },
+    {
+      "id": "kangaroobot",
+      "name": "Kangaroo Bot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Kangaroo Bot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "ai-robots-txt"
+    },
+    {
+      "id": "pangubot",
+      "name": "PanguBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "PanguBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "huaweicloud.com"
+    },
+    {
+      "id": "timpibot",
+      "name": "Timpibot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Timpibot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "timpi.io"
+    },
+    {
+      "id": "velenpublicwebcrawler",
+      "name": "VelenPublicWebCrawler",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "VelenPublicWebCrawler"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "velen.io"
+    },
+    {
+      "id": "novellum-ai-crawl",
+      "name": "Novellum AI Crawl",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Novellum AI Crawl"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "novellum.ai"
+    },
+    {
+      "id": "wrtnbot",
+      "name": "WRTNBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "WRTNBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "wrtn.ai"
+    },
+    {
+      "id": "shapbot",
+      "name": "ShapBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ShapBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "ai-robots-txt"
+    },
+    {
+      "id": "brightbot",
+      "name": "Brightbot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Brightbot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "brightdata.com"
+    },
+    {
+      "id": "bedrockbot",
+      "name": "BedrockBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "BedrockBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "aws.amazon.com"
+    },
+    {
+      "id": "deepseekbot",
+      "name": "DeepSeekBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "DeepSeekBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "deepseek.com"
+    },
+    {
+      "id": "grokbot",
+      "name": "GrokBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "GrokBot",
+          "xAI-Grok"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "x.ai"
+    },
+    {
+      "id": "devinbot",
+      "name": "DevinBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "DevinBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "cognition.ai"
+    },
+    {
+      "id": "manusbot",
+      "name": "ManusBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Manus-User",
+          "ManusBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "manus.im"
+    },
+    {
+      "id": "imagesiftbot",
+      "name": "ImagesiftBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ImagesiftBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "imagesift.com"
+    },
+    {
+      "id": "friendlycrawler",
+      "name": "FriendlyCrawler",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "FriendlyCrawler"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "ai-robots-txt"
+    },
+    {
+      "id": "icc-crawler",
+      "name": "ICC-Crawler",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ICC-Crawler"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "nict.go.jp"
+    },
+    {
+      "id": "quora-bot",
+      "name": "Quora-Bot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "Quora-Bot",
+          "Poe-Bot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "quora.com"
+    },
+    {
+      "id": "semrushbot-ocob",
+      "name": "SemrushBot-OCOB",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "SemrushBot-OCOB"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "semrush.com"
+    },
+    {
+      "id": "turnitinbot",
+      "name": "TurnitinBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "TurnitinBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "turnitin.com"
+    },
+    {
+      "id": "scrapebot",
+      "name": "ScrapeBot",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "ScrapeBot/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "ai-robots-txt"
+    },
+    {
+      "id": "scrapy-playwright",
+      "name": "Scrapy-Playwright",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "scrapy-playwright"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "github.com/scrapy-plugins"
+    },
+    {
+      "id": "llamaindex-reader",
+      "name": "LlamaIndex Reader",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "LlamaIndex"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "llamaindex.ai"
+    },
+    {
+      "id": "langchain-loader",
+      "name": "LangChain Loader",
+      "category": "ai_scraper",
+      "patterns": {
+        "userAgent": [
+          "LangChain"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "langchain.com"
+    },
+    {
+      "id": "chrome-lighthouse",
+      "name": "Chrome-Lighthouse",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Chrome-Lighthouse"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "developer.chrome.com"
+    },
+    {
+      "id": "playwright-test",
+      "name": "Playwright Test",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Playwright/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "playwright.dev"
+    },
+    {
+      "id": "puppeteer-core",
+      "name": "Puppeteer Core",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Puppeteer/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "pptr.dev"
+    },
+    {
+      "id": "cypress",
+      "name": "Cypress",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Cypress/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "cypress.io"
+    },
+    {
+      "id": "webdriverio",
+      "name": "WebdriverIO",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "WebdriverIO"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "webdriver.io"
+    },
+    {
+      "id": "chromedriver",
+      "name": "ChromeDriver",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "ChromeDriver"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "chromedriver.chromium.org"
+    },
+    {
+      "id": "geckodriver",
+      "name": "GeckoDriver",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "geckodriver"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "firefox-source-docs"
+    },
+    {
+      "id": "undetected-chromedriver",
+      "name": "undetected-chromedriver",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "undetected_chromedriver"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "github.com/ultrafunkamsterdam"
+    },
+    {
+      "id": "camoufox",
+      "name": "Camoufox",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Camoufox"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "camoufox.com"
+    },
+    {
+      "id": "browserbase",
+      "name": "Browserbase",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Browserbase"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "browserbase.com"
+    },
+    {
+      "id": "browserless",
+      "name": "Browserless",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Browserless"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "browserless.io"
+    },
+    {
+      "id": "steel-browser",
+      "name": "Steel Browser",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Steel-Browser"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "steel.dev"
+    },
+    {
+      "id": "scrapingbee",
+      "name": "ScrapingBee",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "ScrapingBee"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "scrapingbee.com"
+    },
+    {
+      "id": "zenrows",
+      "name": "ZenRows",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "ZenRows"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "zenrows.com"
+    },
+    {
+      "id": "zyte-api",
+      "name": "Zyte Smart Proxy",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Zyte-API",
+          "Scrapinghub"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "zyte.com"
+    },
+    {
+      "id": "apify-crawler",
+      "name": "Apify Crawler",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "ApifyBot",
+          "Apify/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "apify.com"
+    },
+    {
+      "id": "brightdata-browser",
+      "name": "BrightData Browser",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "BrightData"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "brightdata.com"
+    },
+    {
+      "id": "oxylabs-scraper",
+      "name": "Oxylabs Scraper",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Oxylabs"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "oxylabs.io"
+    },
+    {
+      "id": "phantom-headless",
+      "name": "Headless Firefox/Edge",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "HeadlessFirefox",
+          "HeadlessEdg"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "mozilla.org"
+    },
+    {
+      "id": "wkhtmltopdf",
+      "name": "wkhtmltopdf",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "wkhtmltopdf",
+          "wkhtmltoimage"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "wkhtmltopdf.org"
+    },
+    {
+      "id": "weasyprint",
+      "name": "WeasyPrint",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "WeasyPrint"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "weasyprint.org"
+    },
+    {
+      "id": "prerender",
+      "name": "Prerender",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Prerender/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "prerender.io"
+    },
+    {
+      "id": "rendertron",
+      "name": "Rendertron",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Rendertron"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "github.com/GoogleChrome/rendertron"
+    },
+    {
+      "id": "urlscan-crawler",
+      "name": "urlscan",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "urlscan.io"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "urlscan.io"
+    },
+    {
+      "id": "screenshotmachine",
+      "name": "ScreenshotMachine",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "ScreenshotMachine"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "screenshotmachine.com"
+    },
+    {
+      "id": "urlbox",
+      "name": "Urlbox",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "Urlbox/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "urlbox.io"
+    },
+    {
+      "id": "browsercat",
+      "name": "BrowserCat",
+      "category": "headless_browser",
+      "patterns": {
+        "userAgent": [
+          "BrowserCat"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "browsercat.com"
+    },
+    {
+      "id": "python-httpx",
+      "name": "python-httpx",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "python-httpx/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "python-httpx.org"
+    },
+    {
+      "id": "python-aiohttp",
+      "name": "aiohttp",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "aiohttp/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "docs.aiohttp.org"
+    },
+    {
+      "id": "python-urllib3",
+      "name": "urllib3",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "python-urllib3"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.86,
+      "addedAt": "2026-12-24",
+      "source": "urllib3.readthedocs.io"
+    },
+    {
+      "id": "python-pycurl",
+      "name": "PycURL",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "PycURL/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "pycurl.io"
+    },
+    {
+      "id": "python-curl-cffi",
+      "name": "curl_cffi",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "curl_cffi"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "github.com/yifeikong/curl_cffi"
+    },
+    {
+      "id": "python-beautifulsoup",
+      "name": "BeautifulSoup",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "BeautifulSoup"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "crummy.com"
+    },
+    {
+      "id": "python-mechanize",
+      "name": "Python-mechanize",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Python-mechanize"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "mechanize.readthedocs.io"
+    },
+    {
+      "id": "python-cloudscraper",
+      "name": "cloudscraper",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "cloudscraper"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "github.com/VeNoMouS/cloudscraper"
+    },
+    {
+      "id": "node-superagent",
+      "name": "superagent",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "node-superagent/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "ladjs.github.io/superagent"
+    },
+    {
+      "id": "node-ky",
+      "name": "ky",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "ky/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.75,
+      "addedAt": "2026-12-24",
+      "source": "github.com/sindresorhus/ky"
+    },
+    {
+      "id": "node-request",
+      "name": "node-request",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "request/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.78,
+      "addedAt": "2026-12-24",
+      "source": "github.com/request/request"
+    },
+    {
+      "id": "deno-client",
+      "name": "Deno HTTP Client",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Deno/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "deno.land"
+    },
+    {
+      "id": "bun-client",
+      "name": "Bun HTTP Client",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Bun/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "bun.sh"
+    },
+    {
+      "id": "php-guzzle",
+      "name": "GuzzleHttp",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "GuzzleHttp/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "docs.guzzlephp.org"
+    },
+    {
+      "id": "php-curl",
+      "name": "PHP cURL",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "PHP-Curl-Class"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "php.net"
+    },
+    {
+      "id": "perl-libwww",
+      "name": "libwww-perl",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "libwww-perl",
+          "LWP::Simple"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "metacpan.org"
+    },
+    {
+      "id": "perl-mojolicious",
+      "name": "Mojolicious",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Mojolicious"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "mojolicious.org"
+    },
+    {
+      "id": "ruby-faraday",
+      "name": "Faraday",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Faraday v"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "lostisland.github.io/faraday"
+    },
+    {
+      "id": "ruby-mechanize",
+      "name": "Ruby Mechanize",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "WWW-Mechanize"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.86,
+      "addedAt": "2026-12-24",
+      "source": "github.com/sparklemotion/mechanize"
+    },
+    {
+      "id": "ruby-httparty",
+      "name": "HTTParty",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "HTTParty/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "github.com/jnunemaker/httparty"
+    },
+    {
+      "id": "ruby-restclient",
+      "name": "rest-client",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "rest-client/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "github.com/rest-client"
+    },
+    {
+      "id": "rust-reqwest",
+      "name": "reqwest",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "reqwest/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "docs.rs/reqwest"
+    },
+    {
+      "id": "rust-ureq",
+      "name": "ureq",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "ureq/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "docs.rs/ureq"
+    },
+    {
+      "id": "rust-hyper",
+      "name": "hyper",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "hyper/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "hyper.rs"
+    },
+    {
+      "id": "go-colly",
+      "name": "Colly",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "colly/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "go-colly.org"
+    },
+    {
+      "id": "go-resty",
+      "name": "go-resty",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "go-resty/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "github.com/go-resty/resty"
+    },
+    {
+      "id": "java-jsoup",
+      "name": "jsoup",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "jsoup/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.86,
+      "addedAt": "2026-12-24",
+      "source": "jsoup.org"
+    },
+    {
+      "id": "java-html-client",
+      "name": "Java-http-client",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Java-http-client/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "openjdk.org"
+    },
+    {
+      "id": "dotnet-httpclient",
+      "name": "RestSharp",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "RestSharp/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "restsharp.dev"
+    },
+    {
+      "id": "powershell-web",
+      "name": "PowerShell",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "WindowsPowerShell/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "learn.microsoft.com"
+    },
+    {
+      "id": "aria2",
+      "name": "aria2",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "aria2/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "aria2.github.io"
+    },
+    {
+      "id": "axel",
+      "name": "Axel",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Axel/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "github.com/axel-download-accelerator"
+    },
+    {
+      "id": "lynx",
+      "name": "Lynx",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "Lynx/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.78,
+      "addedAt": "2026-12-24",
+      "source": "lynx.invisible-island.net"
+    },
+    {
+      "id": "w3m",
+      "name": "w3m",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "w3m/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.78,
+      "addedAt": "2026-12-24",
+      "source": "w3m.sourceforge.net"
+    },
+    {
+      "id": "httrack",
+      "name": "HTTrack",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "HTTrack"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "httrack.com"
+    },
+    {
+      "id": "postman",
+      "name": "PostmanRuntime",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "PostmanRuntime/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "postman.com"
+    },
+    {
+      "id": "insomnia",
+      "name": "Insomnia",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "insomnia/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "insomnia.rest"
+    },
+    {
+      "id": "libcurl",
+      "name": "libcurl",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "libcurl/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "curl.se"
+    },
+    {
+      "id": "k6-loadtest",
+      "name": "k6",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "k6/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "k6.io"
+    },
+    {
+      "id": "apachebench",
+      "name": "ApacheBench",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "ApacheBench/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "httpd.apache.org"
+    },
+    {
+      "id": "wrk",
+      "name": "wrk",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "wrk/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "github.com/wg/wrk"
+    },
+    {
+      "id": "hey-loadtest",
+      "name": "hey",
+      "category": "curl_like",
+      "patterns": {
+        "userAgent": [
+          "hey/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "github.com/rakyll/hey"
+    },
+    {
+      "id": "screamingfrog",
+      "name": "Screaming Frog SEO Spider",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Screaming Frog SEO Spider"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "screamingfrog.co.uk"
+    },
+    {
+      "id": "sitebulb",
+      "name": "Sitebulb",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Sitebulb"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.86,
+      "addedAt": "2026-12-24",
+      "source": "sitebulb.com"
+    },
+    {
+      "id": "dataforseobot",
+      "name": "DataForSeoBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "DataForSeoBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "dataforseo.com"
+    },
+    {
+      "id": "seznambot",
+      "name": "SeznamBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "SeznamBot/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "seznam.cz"
+    },
+    {
+      "id": "serpstatbot",
+      "name": "serpstatbot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "serpstatbot/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.85,
+      "addedAt": "2026-12-24",
+      "source": "serpstat.com"
+    },
+    {
+      "id": "seobilitybot",
+      "name": "SeobilityBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "SeobilityBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "seobility.net"
+    },
+    {
+      "id": "rogerbot",
+      "name": "rogerbot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "rogerbot/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "moz.com"
+    },
+    {
+      "id": "exabot",
+      "name": "Exabot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Exabot/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "exalead.com"
+    },
+    {
+      "id": "gigabot",
+      "name": "Gigabot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Gigabot/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "gigablast.com"
+    },
+    {
+      "id": "heritrix",
+      "name": "Heritrix",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "heritrix/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "webarchive.jira.com"
+    },
+    {
+      "id": "archiveorg-bot",
+      "name": "archive.org_bot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "archive.org_bot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "archive.org"
+    },
+    {
+      "id": "ia-archiver",
+      "name": "ia_archiver",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "ia_archiver"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.8,
+      "addedAt": "2026-12-24",
+      "source": "archive.org"
+    },
+    {
+      "id": "seekportbot",
+      "name": "SeekportBot",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "SeekportBot"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.84,
+      "addedAt": "2026-12-24",
+      "source": "seekport.com"
+    },
+    {
+      "id": "sogou",
+      "name": "Sogou Spider",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Sogou web spider"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "sogou.com"
+    },
+    {
+      "id": "360spider",
+      "name": "360Spider",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "360Spider"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.82,
+      "addedAt": "2026-12-24",
+      "source": "so.com"
+    },
+    {
+      "id": "censysinspect",
+      "name": "CensysInspect",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "CensysInspect/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.88,
+      "addedAt": "2026-12-24",
+      "source": "censys.io"
+    },
+    {
+      "id": "zgrab",
+      "name": "zgrab",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "zgrab/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "github.com/zmap/zgrab2"
+    },
+    {
+      "id": "masscan",
+      "name": "masscan",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "masscan/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "github.com/robertdavidgraham/masscan"
+    },
+    {
+      "id": "sqlmap",
+      "name": "sqlmap",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "sqlmap/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.95,
+      "addedAt": "2026-12-24",
+      "source": "sqlmap.org"
+    },
+    {
+      "id": "nikto",
+      "name": "Nikto",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Nikto/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "cirt.net/Nikto2"
+    },
+    {
+      "id": "nuclei",
+      "name": "Nuclei",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Nuclei -"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "projectdiscovery.io"
+    },
+    {
+      "id": "nmap-http",
+      "name": "Nmap Scripting Engine",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Nmap Scripting Engine"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "nmap.org"
+    },
+    {
+      "id": "gobuster",
+      "name": "gobuster",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "gobuster/"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "github.com/OJ/gobuster"
+    },
+    {
+      "id": "ffuf",
+      "name": "ffuf",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Fuzz Faster U Fool"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "github.com/ffuf/ffuf"
+    },
+    {
+      "id": "dirbuster",
+      "name": "DirBuster",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "DirBuster-"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "owasp.org"
+    },
+    {
+      "id": "burpcollaborator",
+      "name": "Burp Suite",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "BurpCollaborator"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.9,
+      "addedAt": "2026-12-24",
+      "source": "portswigger.net"
+    },
+    {
+      "id": "acunetix",
+      "name": "Acunetix",
+      "category": "distributed_bot",
+      "patterns": {
+        "userAgent": [
+          "Acunetix"
+        ],
+        "headers": {}
+      },
+      "confidence": 0.92,
+      "addedAt": "2026-12-24",
+      "source": "acunetix.com"
+    }
+  ]
+}

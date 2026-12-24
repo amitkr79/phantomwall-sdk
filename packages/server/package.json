@@ -1,0 +1,65 @@
+{
+  "name": "@phantomwall/server",
+  "version": "0.1.0",
+  "description": "Framework-agnostic HTTP middleware for Phantomwall anti-scraping SDK",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./express": {
+      "import": "./dist/adapters/express.mjs",
+      "require": "./dist/adapters/express.js",
+      "types": "./dist/adapters/express.d.ts"
+    },
+    "./fastify": {
+      "import": "./dist/adapters/fastify.mjs",
+      "require": "./dist/adapters/fastify.js",
+      "types": "./dist/adapters/fastify.d.ts"
+    },
+    "./koa": {
+      "import": "./dist/adapters/koa.mjs",
+      "require": "./dist/adapters/koa.js",
+      "types": "./dist/adapters/koa.d.ts"
+    },
+    "./generic": {
+      "import": "./dist/adapters/generic.mjs",
+      "require": "./dist/adapters/generic.js",
+      "types": "./dist/adapters/generic.d.ts"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:unit": "vitest run --dir src",
+    "bench": "vitest bench --run",
+    "typecheck": "tsc --noEmit",
+    "lint": "prettier --check src/",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@phantomwall/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.3.0"
+  },
+  "peerDependencies": {
+    "express": ">=4.0.0",
+    "fastify": ">=4.0.0",
+    "koa": ">=2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "express": { "optional": true },
+    "fastify": { "optional": true },
+    "koa": { "optional": true }
+  }
+}

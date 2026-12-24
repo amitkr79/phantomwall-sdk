@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "modelType": "logistic_regression",
+  "trainingSource": "baseline_priors_retrain_in_colab",
+  "updatedAt": "2026-12-24",
+  "features": [
+    "isUntrusted",
+    "missingPointerSequence",
+    "noTrailNonTouch",
+    "lowTrailNonTouch",
+    "instantDwell",
+    "exactCenterClick",
+    "instantPostLoad",
+    "integerCoordsOnly",
+    "noScrollBelowFold",
+    "lowTimingEntropy"
+  ],
+  "mean": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+  "std": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+  "weights": [3.2, 2.1, 1.85, 0.9, 1.45, 1.25, 1.5, 1.2, 1.05, 1.15],
+  "bias": -2.4,
+  "threshold": 0.55
+}

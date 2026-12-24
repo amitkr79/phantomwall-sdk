@@ -1,0 +1,49 @@
+{
+  "name": "@phantomwall/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Anti-AI scraping SDK — protect your website from frontier model crawlers and automation bots",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "build:core": "turbo run build --filter=@phantomwall/core",
+    "build:client": "turbo run build --filter=@phantomwall/client",
+    "build:server": "turbo run build --filter=@phantomwall/server",
+    "test": "turbo run test",
+    "test:unit": "turbo run test:unit",
+    "test:integration": "turbo run test:integration",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean",
+    "changeset": "changeset",
+    "release": "turbo run build && changeset publish",
+    "dev": "turbo run dev --parallel",
+    "size-check": "tsx scripts/check-size.ts",
+    "analyze-deps": "tsx scripts/analyze-deps.ts",
+    "playground": "tsx examples/playground.ts",
+    "test:load": "tsx scripts/load-chaos-test.ts",
+    "test:soak": "tsx scripts/soak-test.ts",
+    "test:browser": "node scripts/browser-smoke-test.mjs",
+    "test:coverage": "vitest run --coverage --root packages/core && vitest run --coverage --root packages/server",
+    "size": "pnpm build && pnpm size-check"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "@types/node": "^20.11.0",
+    "@vitest/coverage-v8": "1.6.1",
+    "esbuild": "^0.20.0",
+    "prettier": "^3.2.0",
+    "tsup": "^8.0.0",
+    "tsx": "^4.7.0",
+    "turbo": "^2.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.3.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "packageManager": "pnpm@9.0.0"
+}

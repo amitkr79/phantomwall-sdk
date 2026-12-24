@@ -1,0 +1,56 @@
+{
+  "version": "1.1.0",
+  "modelType": "logistic_regression",
+  "trainingSource": "colab_synthetic_starter",
+  "updatedAt": "2026-12-24",
+  "features": [
+    "isUntrusted",
+    "missingPointerSequence",
+    "noTrailNonTouch",
+    "lowTrailNonTouch",
+    "instantDwell",
+    "exactCenterClick",
+    "instantPostLoad",
+    "integerCoordsOnly",
+    "noScrollBelowFold",
+    "lowTimingEntropy"
+  ],
+  "mean": [
+    0.188,
+    0.211733,
+    0.352533,
+    0.160267,
+    0.301867,
+    0.296267,
+    0.2664,
+    0.3512,
+    0.2408,
+    0.3392
+  ],
+  "std": [
+    0.390712,
+    0.408537,
+    0.477759,
+    0.366853,
+    0.459068,
+    0.45661,
+    0.442076,
+    0.477345,
+    0.427569,
+    0.473438
+  ],
+  "weights": [
+    1.729814,
+    1.5198,
+    1.637515,
+    0.50828,
+    1.329381,
+    1.578382,
+    1.56904,
+    1.200496,
+    1.231774,
+    1.45587
+  ],
+  "bias": 2.222334,
+  "threshold": 0.6
+}

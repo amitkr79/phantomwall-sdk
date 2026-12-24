@@ -1,0 +1,38 @@
+{
+  "name": "@phantomwall/client",
+  "version": "0.1.0",
+  "description": "Browser-side protection script — behavioral telemetry, proof-of-interaction, content assembly, canvas rendering",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./lite": {
+      "types": "./dist/lite.d.ts",
+      "import": "./dist/lite.mjs",
+      "require": "./dist/lite.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup src/index.ts --format iife,esm --dts --platform browser --watch",
+    "test": "vitest run --dir src",
+    "test:unit": "vitest run --dir src",
+    "typecheck": "tsc --noEmit",
+    "lint": "prettier --check src/",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@phantomwall/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.3.0"
+  }
+}
