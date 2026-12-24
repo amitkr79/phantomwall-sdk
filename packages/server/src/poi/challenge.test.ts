@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ChallengeNonceStore,
   createSignedChallenge,
   verifySignedChallenge,
+  verifyAndConsumeChallenge,
+  verifyPoW,
   issueProofToken,
   verifyProofToken,
   formatProofCookie,
 } from './challenge';
+import { createHash } from 'crypto';
 
 describe('Server-signed PoI challenges & proof cookie caching', () => {
   const secret = 'test-hmac-secret-key';
@@ -35,5 +39,27 @@ describe('Server-signed PoI challenges & proof cookie caching', () => {
     expect(cookie).toContain('Secure');
     expect(cookie).toContain('SameSite=Strict');
     expect(cookie).toContain('Max-Age=900');
+  });
+
+  it('rejects replayed challenges via ChallengeNonceStore', () => {
+    const store = new ChallengeNonceStore();
+    const ch = createSignedChallenge(secret, 'sess-r1', { ttlMs: 10_000 });
+    expect(verifyAndConsumeChallenge(secret, ch, 'sess-r1', store)).toEqual({ valid: true });
+    expect(verifyAndConsumeChallenge(secret, ch, 'sess-r1', store)).toEqual({
+      valid: false,
+      reason: 'replayed',
+    });
+  });
+
+  it('verifies SHA-256 Proof-of-Work counters', () => {
+    const nonce = 'test-nonce';
+    const difficulty = 2;
+    let counter = 0;
+    while (!createHash('sha256').update(`${nonce}:${counter}`).digest('hex').startsWith('00')) {
+      counter++;
+    }
+    expect(verifyPoW(nonce, counter, difficulty)).toBe(true);
+    expect(verifyPoW(nonce, -1, difficulty)).toBe(false);
+    expect(verifyPoW(nonce, 1.5, difficulty)).toBe(false);
   });
 });

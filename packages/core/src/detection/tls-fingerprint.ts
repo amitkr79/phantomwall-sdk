@@ -40,42 +40,42 @@ const BROWSER_PROFILES: BrowserProfile[] = [
   {
     name: 'Firefox 110-119',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['4e8f3651', '5f9g4762']),
+    cipherHashes: new Set(['4e8f3651', '5f9a4762']),
   },
   {
     name: 'Firefox 100-109',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['6a0h5873', '7b1i6984']),
+    cipherHashes: new Set(['6a0b5873', '7b1c6984']),
   },
   {
     name: 'Safari 17+',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['8c2j7a95', '9d3k8ba6']),
+    cipherHashes: new Set(['8c2d7a95', '9d3e8ba6']),
   },
   {
     name: 'Safari 16',
     ja4Prefixes: ['t13d', 't12d'],
-    cipherHashes: new Set(['ae4l9cb7', 'bf5m0dc8']),
+    cipherHashes: new Set(['ae4f9cb7', 'bf5a0dc8']),
   },
   {
     name: 'Safari 15',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['c06ned9', 'd17ofe0']),
+    cipherHashes: new Set(['c06bed91', 'd17cfe02']),
   },
   {
     name: 'Edge 120+',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['e28p0f1', 'f39q1g2']),
+    cipherHashes: new Set(['e28d0f13', 'f39e1a24']),
   },
   {
     name: 'Edge 110-119',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['049r2h3', '15as3i4']),
+    cipherHashes: new Set(['049f2b35', '15ac3d46']),
   },
   {
     name: 'Edge 100-109',
     ja4Prefixes: ['t13d'],
-    cipherHashes: new Set(['26bt4j5', '37cu5k6']),
+    cipherHashes: new Set(['26bd4e57', '37ce5f68']),
   },
 ];
 
@@ -151,6 +151,7 @@ export function analyzeTlsFingerprint(request: PhantomwallRequest): ThreatSignal
 
 function extractFingerprint(request: PhantomwallRequest): string | null {
   if (request.tlsFingerprint) return request.tlsFingerprint;
+  if (request.trustTlsHeaders !== true) return null;
 
   for (const header of TLS_HEADER_NAMES) {
     const value = request.headers[header];

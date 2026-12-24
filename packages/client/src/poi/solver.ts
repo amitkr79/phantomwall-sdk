@@ -18,6 +18,7 @@ export interface PoiSolution {
   sessionId: string;
   proofDigest: string;
   interactionSummary: InteractionSummary;
+  challenge: PoiChallenge;
   signature?: string;
   solvedAt: number;
 }
@@ -64,6 +65,7 @@ export class PoiSolver {
       sessionId,
       proofDigest: digest,
       interactionSummary: summary,
+      challenge,
       signature: challenge.signature,
       solvedAt: Date.now(),
     };

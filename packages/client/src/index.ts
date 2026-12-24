@@ -114,6 +114,7 @@ export class PhantomwallClient {
       const res = await fetch(`${this.config.endpoint}/init`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ ts: Date.now() }),
       });
       if (!res.ok) return;
@@ -167,6 +168,7 @@ export class PhantomwallClient {
     return fetch(`${this.config.endpoint}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
       body: JSON.stringify(body),
       keepalive: true,
     });

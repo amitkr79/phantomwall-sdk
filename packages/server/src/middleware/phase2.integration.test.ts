@@ -5,7 +5,7 @@ import {
   type NormalizedRequest,
   type NormalizedResponse,
 } from './phantomwall-middleware';
-import { calculateAdaptiveShardCount } from '../transform/fragments';
+import { calculateAdaptiveShardCount, solveShardProof } from '../transform/fragments';
 import type { SearchBotBypassEvent } from '../seo/hybrid';
 
 function mockResponse(): NormalizedResponse & { headers: Record<string, string>; body: string } {
@@ -75,10 +75,11 @@ describe('Phase 2 middleware integration', () => {
     expect(htmlCanvas).toContain('@media print');
   });
 
-  it('delivers fragments sequentially via /__phantomwall/shard proof chain', async () => {
+  it('delivers fragments sequentially via /__phantomwall/shard PoW proof chain', async () => {
     const mw = new PhantomwallMiddleware({
       config: { mode: 'fragmented', logging: { level: 'silent' } },
       fragmentRequireProofsAfter: 1,
+      fragmentProofDifficulty: 2,
     });
 
     const pageReq: NormalizedRequest = {
@@ -106,8 +107,13 @@ describe('Phase 2 middleware integration', () => {
     const metaRes = mockResponse();
     await mw.handle({ ip: '198.51.100.20', method: 'GET', url: '/__phantomwall/shard', headers: { cookie } }, metaRes);
     expect(metaRes.statusCode).toBe(200);
-    const meta = JSON.parse(metaRes.body) as { totalShards: number; firstChallenge: string };
+    const meta = JSON.parse(metaRes.body) as {
+      totalShards: number;
+      firstChallenge: string;
+      proofDifficulty: number;
+    };
     expect(meta.totalShards).toBeGreaterThanOrEqual(2);
+    expect(meta.proofDifficulty).toBe(2);
 
     // POST shard 0 (no proof required)
     const s0Res = mockResponse();
@@ -127,8 +133,23 @@ describe('Phase 2 middleware integration', () => {
     );
     expect(s1Bad.statusCode).toBe(403);
 
-    // POST shard 1 WITH valid proof → allowed (200)
-    const validProof = createHash('sha256').update(`ack:${s0.nextChallenge}`).digest('hex');
+    // POST shard 1 WITH legacy un-mined proof → rejected (403)
+    const legacyProof = createHash('sha256').update(`ack:${s0.nextChallenge}`).digest('hex');
+    const s1Legacy = mockResponse();
+    await mw.handle(
+      {
+        ip: '198.51.100.20',
+        method: 'POST',
+        url: '/__phantomwall/shard',
+        headers: { cookie },
+        body: { shardIndex: 1, interactionProof: legacyProof },
+      },
+      s1Legacy,
+    );
+    expect(s1Legacy.statusCode).toBe(403);
+
+    // POST shard 1 WITH valid PoW-bound proof → allowed (200)
+    const validProof = solveShardProof(s0.nextChallenge, 2);
     const s1Ok = mockResponse();
     await mw.handle(
       {
@@ -151,6 +172,7 @@ describe('Phase 2 middleware integration', () => {
         seo: { allowVerifiedSearchBots: true, verifyViaDNS: false, verifyViaASN: true, allowedBotPatterns: ['googlebot'] },
         logging: { level: 'silent' },
       },
+      debugHeaders: true,
       onSearchBotVerified: (ev) => bypassLog.push(ev),
     });
 

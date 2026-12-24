@@ -340,10 +340,9 @@ export class Phantomwall {
   }
 
   private isVerifiedSearchBot(request: PhantomwallRequest): boolean {
-    const ua = (request.headers['user-agent'] ?? '') as string;
-    return this.config.seo.allowedBotPatterns.some(
-      pattern => ua.toLowerCase().includes(pattern.toLowerCase())
-    );
+    // Never trust raw User-Agent strings; require explicit verification
+    // performed by a trusted server/edge layer (rDNS/fDNS/ASN).
+    return request.verifiedSearchBot === true;
   }
 
   private buildResult(assessment: ThreatAssessment, session: PhantomwallSession): PhantomwallMiddlewareResult {

@@ -20,6 +20,7 @@ export interface ShardMetadata {
   shardSizes: number[];
   firstChallenge: string;
   requireProofsAfter: number;
+  proofDifficulty: number;
   createdAt: number;
 }
 
@@ -30,6 +31,7 @@ export interface FragmentSessionState {
   deliveredUpTo: number;
   proofHashes: string[];
   createdAt: number;
+  lastDeliveredAt: number;
 }
 
 export interface DeliverShardResponse {
@@ -78,12 +80,51 @@ function splitHtmlIntoChunks(html: string, count: number): string[] {
   return chunks;
 }
 
-function verifyProof(challenge: string, proof: string): boolean {
-  const expectedPrefix = createHash('sha256')
-    .update(`ack:${challenge}`)
-    .digest('hex')
-    .slice(0, 8);
-  return proof.startsWith(expectedPrefix);
+function verifyProof(challenge: string, proof: string, difficulty: number): boolean {
+  if (difficulty <= 0) {
+    const expectedPrefix = createHash('sha256')
+      .update(`ack:${challenge}`)
+      .digest('hex')
+      .slice(0, 8);
+    return proof.startsWith(expectedPrefix);
+  }
+
+  const targetPrefix = '0'.repeat(difficulty);
+  if (proof.includes(':')) {
+    const sepIdx = proof.indexOf(':');
+    const claimedDigest = proof.slice(0, sepIdx);
+    const nonce = proof.slice(sepIdx + 1);
+    if (!nonce) return false;
+    const computed = createHash('sha256')
+      .update(`ack:${challenge}:${nonce}`)
+      .digest('hex');
+    return claimedDigest === computed && computed.startsWith(targetPrefix);
+  }
+
+  if (!proof) return false;
+  const computed = createHash('sha256')
+    .update(`ack:${challenge}:${proof}`)
+    .digest('hex');
+  return computed.startsWith(targetPrefix);
+}
+
+/**
+ * Helper for clients and tests to solve a PoW-bound sequential shard proof.
+ */
+export function solveShardProof(challenge: string, difficulty: number): string {
+  if (difficulty <= 0) {
+    return createHash('sha256').update(`ack:${challenge}`).digest('hex');
+  }
+  const targetPrefix = '0'.repeat(difficulty);
+  for (let nonce = 0; nonce < 5_000_000; nonce++) {
+    const digest = createHash('sha256')
+      .update(`ack:${challenge}:${nonce}`)
+      .digest('hex');
+    if (digest.startsWith(targetPrefix)) {
+      return `${digest}:${nonce}`;
+    }
+  }
+  throw new Error(`Unable to solve shard proof at difficulty ${difficulty}`);
 }
 
 /**
@@ -93,10 +134,21 @@ export class FragmentDeliveryManager {
   private readonly sessions = new Map<string, FragmentSessionState>();
   private readonly ttlMs: number;
   private readonly requireProofsAfter: number;
+  private readonly proofDifficulty: number;
+  private readonly minShardIntervalMs: number;
 
-  constructor(options: { ttlMs?: number; requireProofsAfter?: number } = {}) {
+  constructor(
+    options: {
+      ttlMs?: number;
+      requireProofsAfter?: number;
+      proofDifficulty?: number;
+      minShardIntervalMs?: number;
+    } = {},
+  ) {
     this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
     this.requireProofsAfter = options.requireProofsAfter ?? 1;
+    this.proofDifficulty = options.proofDifficulty ?? 3;
+    this.minShardIntervalMs = options.minShardIntervalMs ?? 0;
   }
 
   prepare(sessionId: string, sessionKey: string, html: string, shardCount?: number): ShardMetadata {
@@ -141,6 +193,7 @@ export class FragmentDeliveryManager {
       deliveredUpTo: -1,
       proofHashes: [INITIAL_PROOF_HASH],
       createdAt,
+      lastDeliveredAt: 0,
     });
 
     return {
@@ -149,6 +202,7 @@ export class FragmentDeliveryManager {
       shardSizes: chunks.map(c => c.length),
       firstChallenge: shards[0]?.proofChallenge ?? '',
       requireProofsAfter: this.requireProofsAfter,
+      proofDifficulty: this.proofDifficulty,
       createdAt,
     };
   }
@@ -166,6 +220,7 @@ export class FragmentDeliveryManager {
       shardSizes: state.shards.map(s => s.encrypted.ciphertext.length),
       firstChallenge: state.shards[0]?.proofChallenge ?? '',
       requireProofsAfter: this.requireProofsAfter,
+      proofDifficulty: this.proofDifficulty,
       createdAt: state.createdAt,
     };
   }
@@ -196,6 +251,17 @@ export class FragmentDeliveryManager {
     }
 
     const shard = state.shards[nextIndex]!;
+    if (this.minShardIntervalMs > 0 && state.lastDeliveredAt > 0) {
+      if (Date.now() - state.lastDeliveredAt < this.minShardIntervalMs) {
+        return {
+          shard: null,
+          error: 'shard_rate_limited',
+          nextChallenge: shard.proofChallenge,
+          remainingShards: state.shards.length - nextIndex,
+        };
+      }
+    }
+
     if (shard.proofRequired) {
       if (!interactionProof) {
         return {
@@ -205,7 +271,7 @@ export class FragmentDeliveryManager {
           remainingShards: state.shards.length - nextIndex,
         };
       }
-      if (!verifyProof(shard.proofChallenge, interactionProof)) {
+      if (!verifyProof(shard.proofChallenge, interactionProof, this.proofDifficulty)) {
         return {
           shard: null,
           error: 'invalid_interaction_proof',
@@ -220,6 +286,7 @@ export class FragmentDeliveryManager {
       .digest('hex');
     state.proofHashes.push(proofHash);
     state.deliveredUpTo = nextIndex;
+    state.lastDeliveredAt = Date.now();
 
     const nextShard = state.shards[nextIndex + 1];
     return {

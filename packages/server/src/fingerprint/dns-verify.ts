@@ -17,6 +17,19 @@ const VERIFIED_DOMAINS: Record<string, string[]> = {
 const cache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_SIZE = 10_000;
+const DNS_TIMEOUT_MS = 2_000;
+
+function withDnsTimeout<T>(promise: Promise<T>, ms = DNS_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('DNS lookup timed out')), ms);
+    }),
+  ]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
 
 export async function verifySearchBot(
   ip: string,
@@ -39,13 +52,13 @@ export async function verifySearchBot(
 
   try {
     // Step 1: Reverse DNS — IP → hostname
-    const hostnames = await dns.reverse(ip);
+    const hostnames = await withDnsTimeout(dns.reverse(ip));
     if (hostnames.length === 0) {
       cacheResult(cacheKey, false);
       return false;
     }
 
-    const hostname = hostnames[0]!;
+    const hostname = hostnames[0]!.toLowerCase().replace(/\.$/, '');
 
     // Step 2: Check hostname ends with an allowed domain
     const domainMatch = allowedDomains.some(domain =>
@@ -56,9 +69,13 @@ export async function verifySearchBot(
       return false;
     }
 
-    // Step 3: Forward DNS — hostname → IP, confirm it matches
-    const addresses = await dns.resolve4(hostname);
-    const verified = addresses.includes(ip);
+    // Step 3: Forward DNS — hostname → IP (IPv4 or IPv6), confirm it matches
+    const isIpv6 = ip.includes(':');
+    const addresses = await withDnsTimeout(
+      isIpv6 ? dns.resolve6(hostname) : dns.resolve4(hostname),
+    );
+    const normalizedIp = ip.toLowerCase();
+    const verified = addresses.some(addr => addr.toLowerCase() === normalizedIp);
 
     cacheResult(cacheKey, verified);
     return verified;

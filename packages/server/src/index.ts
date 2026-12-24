@@ -23,6 +23,7 @@ export {
   FragmentDeliveryManager,
   calculateAdaptiveShardCount,
   buildFragmentShellHtml,
+  solveShardProof,
   type ServerShard,
   type ShardMetadata,
   type DeliverShardResponse,
@@ -49,8 +50,11 @@ export {
 } from './store/session-store';
 export {
   PROOF_TOKEN_COOKIE,
+  ChallengeNonceStore,
   createSignedChallenge,
   verifySignedChallenge,
+  verifyAndConsumeChallenge,
+  verifyPoW,
   issueProofToken,
   verifyProofToken,
   formatProofCookie,

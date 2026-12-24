@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
 export type ChallengeLevel = 'passive' | 'light' | 'active';
 
@@ -71,6 +71,88 @@ export function verifySignedChallenge(
   if (challenge.sessionId !== expectedSessionId) return { valid: false, reason: 'session_mismatch' };
   const expected = hmacHex(secret, challengePayload(challenge));
   if (!safeEqualHex(expected, challenge.signature)) return { valid: false, reason: 'invalid_signature' };
+  return { valid: true };
+}
+
+/**
+ * Bounded, TTL-pruned single-use nonce store preventing PoI challenge replay attacks.
+ */
+export class ChallengeNonceStore {
+  private readonly consumed = new Map<string, number>();
+  private readonly maxEntries: number;
+
+  constructor(maxEntries = 50_000) {
+    this.maxEntries = maxEntries;
+  }
+
+  /**
+   * Marks a challenge ID as consumed until `expiresAt`.
+   * Returns `true` if newly consumed, or `false` if already used (replay).
+   */
+  consume(challengeId: string, expiresAt: number): boolean {
+    const now = Date.now();
+    this.prune(now);
+
+    const existing = this.consumed.get(challengeId);
+    if (existing !== undefined && existing > now) {
+      return false;
+    }
+
+    if (this.consumed.size >= this.maxEntries) {
+      const oldest = this.consumed.keys().next().value;
+      if (oldest !== undefined) this.consumed.delete(oldest);
+    }
+
+    this.consumed.set(challengeId, expiresAt);
+    return true;
+  }
+
+  get size(): number {
+    return this.consumed.size;
+  }
+
+  clear(): void {
+    this.consumed.clear();
+  }
+
+  private prune(now: number): void {
+    for (const [id, exp] of this.consumed) {
+      if (exp <= now) {
+        this.consumed.delete(id);
+      } else {
+        // Insertion order roughly tracks expiry; stop after checking a small batch when bounded
+        break;
+      }
+    }
+  }
+}
+
+/**
+ * Verifies a SHA-256 Proof-of-Work counter against the challenge nonce and leading-zero difficulty.
+ */
+export function verifyPoW(nonce: string, counter: number, difficulty: number): boolean {
+  if (!Number.isInteger(counter) || counter < 0 || !Number.isInteger(difficulty) || difficulty < 0) {
+    return false;
+  }
+  const prefix = '0'.repeat(difficulty);
+  const digest = createHash('sha256').update(`${nonce}:${counter}`).digest('hex');
+  return digest.startsWith(prefix);
+}
+
+/**
+ * Verifies HMAC signature, session binding, expiry, and single-use replay protection atomically.
+ */
+export function verifyAndConsumeChallenge(
+  secret: string,
+  challenge: SignedPoiChallenge,
+  expectedSessionId: string,
+  nonceStore: ChallengeNonceStore,
+): { valid: boolean; reason?: 'expired' | 'session_mismatch' | 'invalid_signature' | 'replayed' } {
+  const check = verifySignedChallenge(secret, challenge, expectedSessionId);
+  if (!check.valid) return check;
+  if (!nonceStore.consume(challenge.id, challenge.expiresAt)) {
+    return { valid: false, reason: 'replayed' };
+  }
   return { valid: true };
 }
 

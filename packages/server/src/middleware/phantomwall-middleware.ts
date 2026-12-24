@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'crypto';
+import { createHash, hkdfSync, randomBytes, timingSafeEqual } from 'crypto';
 import {
   Phantomwall,
   type PhantomwallConfig,
@@ -11,6 +11,17 @@ import { extractJA4Fingerprint } from '../fingerprint/ja4';
 import { SlidingWindowLimiter } from '../ratelimit/sliding-window';
 import { shapeshiftHtml, type ShapeshiftSourceMap } from '../transform/shapeshifter';
 import { FragmentDeliveryManager, buildFragmentShellHtml } from '../transform/fragments';
+import {
+  PROOF_TOKEN_COOKIE,
+  ChallengeNonceStore,
+  createSignedChallenge,
+  verifyAndConsumeChallenge,
+  verifyPoW,
+  issueProofToken,
+  verifyProofToken,
+  formatProofCookie,
+  type SignedPoiChallenge,
+} from '../poi/challenge';
 import {
   detectSearchBotClaim,
   verifySearchBotIdentity,
@@ -39,12 +50,17 @@ import {
 
 const PHANTOMWALL_COOKIE = '__phantomwall_sid';
 const CLIENT_SCRIPT_PATH = '/__phantomwall/client.js';
+const INIT_ENDPOINT = '/__phantomwall/init';
+const POI_VERIFY_ENDPOINT = '/__phantomwall/poi/verify';
+const TELEMETRY_ENDPOINT = '/__phantomwall/telemetry';
 const PROOF_ENDPOINT = '/__phantomwall/proof';
 const SHARD_ENDPOINT = '/__phantomwall/shard';
 const VERIFY_ENDPOINT = '/__phantomwall/verify';
 const HEALTH_ENDPOINT = '/__phantomwall/health';
 const METRICS_ENDPOINT = '/__phantomwall/metrics';
 const SDK_VERSION = '0.1.0';
+const ALLOWED_PROOF_TYPES = new Set(['scroll', 'mouse', 'focus', 'resize', 'keypress', 'click']);
+const MAX_PROOFS_PER_BATCH = 100;
 
 export interface RouteSeverityRule {
   match: string;
@@ -106,6 +122,18 @@ export interface PhantomwallMiddlewareOptions {
   circuitBreaker?: CircuitBreakerOptions;
   /** Structured logging format ('json' | 'text'). Defaults to 'json'. */
   logFormat?: LogFormat;
+  /** Server-only secret used for PoI HMAC signing and HKDF feature key derivation. */
+  poiSecret?: string;
+  /** Leading-zero hex difficulty for PoI JS challenges. Defaults to 3. */
+  poiDifficulty?: number;
+  /** Leading-zero hex difficulty for sequential shard proofs. Defaults to 3. */
+  fragmentProofDifficulty?: number;
+  /** Minimum interval (ms) between sequential shard deliveries. Defaults to 0. */
+  fragmentMinIntervalMs?: number;
+  /** Opt-in: trust TLS fingerprint headers (x-ja4-hash, cf-ja3-hash, etc.) from a trusted proxy. Defaults to false. */
+  trustTlsHeaders?: boolean;
+  /** Opt-in: emit diagnostic X-Phantomwall-* response headers. Defaults to false for OpSec. */
+  debugHeaders?: boolean;
 }
 
 export class PhantomwallMiddleware {
@@ -116,6 +144,7 @@ export class PhantomwallMiddleware {
   readonly metrics: MetricsRegistry;
   readonly events: PhantomwallEventBus;
   readonly circuitBreaker: CircuitBreaker;
+  private readonly nonceStore = new ChallengeNonceStore();
   private readonly limiter: SlidingWindowLimiter;
   private readonly clientScriptUrl: string;
   private readonly routeModes?: RouteModeRule[];
@@ -126,6 +155,10 @@ export class PhantomwallMiddleware {
   private readonly shapeshiftDevMode: boolean;
   private readonly enableMetricsEndpoint: boolean;
   private readonly detectionTimeoutMs: number;
+  private readonly poiSecret: string;
+  private readonly poiDifficulty: number;
+  private readonly trustTlsHeaders: boolean;
+  private readonly debugHeaders: boolean;
   private readonly startedAt = Date.now();
   private readonly onSearchBotVerified?: (event: SearchBotBypassEvent) => void;
   private readonly onShapeshiftSourceMap?: (sessionId: string, sourceMap: ShapeshiftSourceMap) => void;
@@ -140,9 +173,16 @@ export class PhantomwallMiddleware {
       thresholds: options.config?.thresholds,
     });
 
+    this.poiSecret = options.poiSecret ?? randomBytes(32).toString('hex');
+    this.poiDifficulty = options.poiDifficulty ?? 3;
+    this.trustTlsHeaders = options.trustTlsHeaders ?? false;
+    this.debugHeaders = options.debugHeaders ?? false;
+
     this.phantomwall = new Phantomwall(options.config);
     this.fragments = new FragmentDeliveryManager({
       requireProofsAfter: options.fragmentRequireProofsAfter ?? 1,
+      proofDifficulty: options.fragmentProofDifficulty ?? 3,
+      minShardIntervalMs: options.fragmentMinIntervalMs ?? 0,
     });
     this.events = new PhantomwallEventBus();
     this.metrics = new MetricsRegistry();
@@ -206,11 +246,56 @@ export class PhantomwallMiddleware {
     return this.poisonMod;
   }
 
+  private deriveFeatureKey(sessionId: string, domain: 'fragments' | 'shapeshift' | 'watermark'): string {
+    return Buffer.from(
+      hkdfSync('sha256', Buffer.from(this.poiSecret, 'utf8'), Buffer.from(sessionId, 'utf8'), Buffer.from(domain, 'utf8'), 32),
+    ).toString('hex');
+  }
+
+  private setDebugHeader(res: NormalizedResponse, name: string, value: string): void {
+    if (this.debugHeaders) {
+      res.setHeader(name, value);
+    }
+  }
+
+  private isHttps(req: NormalizedRequest): boolean {
+    if (req.socket?.encrypted === true) return true;
+    const proto = req.headers['x-forwarded-proto'];
+    if (typeof proto === 'string') {
+      return proto.split(',')[0]!.trim().toLowerCase() === 'https';
+    }
+    return false;
+  }
+
+  private appendCookie(res: NormalizedResponse, cookieValue: string): void {
+    const existing = res.getHeader('set-cookie');
+    if (existing) {
+      res.setHeader('Set-Cookie', `${existing}, ${cookieValue}`);
+    } else {
+      res.setHeader('Set-Cookie', cookieValue);
+    }
+  }
+
+  private formatSessionCookie(sessionId: string, secure: boolean): string {
+    const secureFlag = secure ? '; Secure' : '';
+    return `${PHANTOMWALL_COOKIE}=${sessionId}; Path=/; HttpOnly${secureFlag}; SameSite=Strict; Max-Age=1800`;
+  }
+
   async handle(
     req: NormalizedRequest,
     res: NormalizedResponse,
   ): Promise<PhantomwallMiddlewareResult | null> {
-    if (req.url === PROOF_ENDPOINT && req.method === 'POST') {
+    if (req.url === INIT_ENDPOINT && req.method === 'POST') {
+      this.handleInitRequest(req, res);
+      return null;
+    }
+
+    if (req.url === POI_VERIFY_ENDPOINT && req.method === 'POST') {
+      this.handlePoiVerify(req, res);
+      return null;
+    }
+
+    if ((req.url === PROOF_ENDPOINT || req.url === TELEMETRY_ENDPOINT) && req.method === 'POST') {
       this.handleProofSubmission(req, res);
       return null;
     }
@@ -250,16 +335,7 @@ export class PhantomwallMiddleware {
       return null;
     }
 
-    // Skip WebSocket upgrades and multipart file uploads
-    const upgradeHeader = req.headers['upgrade'];
-    if (typeof upgradeHeader === 'string' && upgradeHeader.toLowerCase() === 'websocket') {
-      return null;
-    }
-    const contentTypeHeader = req.headers['content-type'];
-    if (typeof contentTypeHeader === 'string' && contentTypeHeader.toLowerCase().includes('multipart/form-data')) {
-      return null;
-    }
-
+    // Enforce rate limiting BEFORE any WebSocket/multipart protocol skip checks
     if (!this.limiter.allow(req.ip)) {
       res.statusCode = 429;
       res.setHeader('Retry-After', '60');
@@ -267,10 +343,57 @@ export class PhantomwallMiddleware {
       return null;
     }
 
+    // Skip only genuine WebSocket upgrades and multipart upload mutations
+    const methodUpper = req.method.toUpperCase();
+    const upgradeHeader = req.headers['upgrade'];
+    const connectionHeader = req.headers['connection'];
+    const wsKeyHeader = req.headers['sec-websocket-key'];
+    const isGenuineWebSocket =
+      methodUpper === 'GET' &&
+      typeof upgradeHeader === 'string' &&
+      upgradeHeader.toLowerCase() === 'websocket' &&
+      typeof connectionHeader === 'string' &&
+      connectionHeader.toLowerCase().includes('upgrade') &&
+      typeof wsKeyHeader === 'string' &&
+      wsKeyHeader.trim().length > 0;
+    if (isGenuineWebSocket) {
+      return null;
+    }
+
+    const contentTypeHeader = req.headers['content-type'];
+    const isGenuineMultipart =
+      (methodUpper === 'POST' || methodUpper === 'PUT' || methodUpper === 'PATCH') &&
+      typeof contentTypeHeader === 'string' &&
+      contentTypeHeader.toLowerCase().startsWith('multipart/form-data') &&
+      contentTypeHeader.toLowerCase().includes('boundary=');
+    if (isGenuineMultipart) {
+      return null;
+    }
+
     // Circuit breaker fail-open: never block legitimate traffic on SDK errors
     if (this.circuitBreaker.isOpen()) {
-      res.setHeader('X-Phantomwall-Bypass', 'circuit_breaker');
+      this.setDebugHeader(res, 'X-Phantomwall-Bypass', 'circuit_breaker');
       return null;
+    }
+
+    const config = this.phantomwall.getConfig();
+    const effectiveMode = matchRouteMode(req.url, this.routeModes, config.mode);
+
+    // Hybrid SEO verification MUST run BEFORE phantomwall.evaluate()
+    let verifiedSearchBot = false;
+    let claimedBot: string | null = null;
+    let verifiedMethod: 'dns' | 'asn' | null = null;
+    if (effectiveMode === 'hybrid' && config.seo.allowVerifiedSearchBots) {
+      const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
+      claimedBot = detectSearchBotClaim(ua);
+      if (claimedBot) {
+        const verification = await verifySearchBotIdentity(req.ip, claimedBot, {
+          verifyViaDNS: config.seo.verifyViaDNS,
+          verifyViaASN: config.seo.verifyViaASN,
+        });
+        verifiedSearchBot = verification.verified;
+        verifiedMethod = verification.method;
+      }
     }
 
     const tlsFingerprint = extractJA4Fingerprint(req.socket);
@@ -281,6 +404,8 @@ export class PhantomwallMiddleware {
       url: req.url,
       headers: req.headers,
       tlsFingerprint: tlsFingerprint ?? undefined,
+      verifiedSearchBot,
+      trustTlsHeaders: this.trustTlsHeaders,
     };
 
     const startMs = Date.now();
@@ -294,7 +419,7 @@ export class PhantomwallMiddleware {
           latencyMs: Date.now() - startMs,
           action: 'allow',
         });
-        res.setHeader('X-Phantomwall-Bypass', 'detection_timeout');
+        this.setDebugHeader(res, 'X-Phantomwall-Bypass', 'detection_timeout');
         return null;
       }
       result = outcome.value;
@@ -305,7 +430,7 @@ export class PhantomwallMiddleware {
       this.logger.error('Detection pipeline error — failing open', {
         meta: { error: err instanceof Error ? err.message : String(err) },
       });
-      res.setHeader('X-Phantomwall-Bypass', 'detection_error');
+      this.setDebugHeader(res, 'X-Phantomwall-Bypass', 'detection_error');
       return null;
     }
 
@@ -336,40 +461,27 @@ export class PhantomwallMiddleware {
       signals: result.assessment.signals.map(s => s.source),
     });
 
-    for (const [key, value] of Object.entries(result.headers)) {
-      res.setHeader(key, value);
+    if (this.debugHeaders) {
+      for (const [key, value] of Object.entries(result.headers)) {
+        res.setHeader(key, value);
+      }
     }
 
-    res.setHeader(
-      'Set-Cookie',
-      `${PHANTOMWALL_COOKIE}=${result.session.id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800`,
-    );
+    this.appendCookie(res, this.formatSessionCookie(result.session.id, this.isHttps(req)));
 
-    const config = this.phantomwall.getConfig();
-    const effectiveMode = matchRouteMode(req.url, this.routeModes, config.mode);
-
-    // Hybrid SEO verification: verified search engines receive clean HTML
-    if (effectiveMode === 'hybrid' && config.seo.allowVerifiedSearchBots) {
-      const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
-      const claimedBot = detectSearchBotClaim(ua);
-      if (claimedBot) {
-        const verification = await verifySearchBotIdentity(req.ip, claimedBot, {
-          verifyViaDNS: config.seo.verifyViaDNS,
-          verifyViaASN: config.seo.verifyViaASN,
+    if (claimedBot) {
+      if (verifiedSearchBot && verifiedMethod) {
+        this.setDebugHeader(res, 'X-Phantomwall-SEO', `verified:${claimedBot}:${verifiedMethod}`);
+        this.onSearchBotVerified?.({
+          timestamp: Date.now(),
+          bot: claimedBot,
+          ip: req.ip,
+          url: req.url,
+          method: verifiedMethod,
         });
-        if (verification.verified && verification.method) {
-          res.setHeader('X-Phantomwall-SEO', `verified:${claimedBot}:${verification.method}`);
-          this.onSearchBotVerified?.({
-            timestamp: Date.now(),
-            bot: claimedBot,
-            ip: req.ip,
-            url: req.url,
-            method: verification.method,
-          });
-          return result;
-        }
-        res.setHeader('X-Phantomwall-SEO', 'unverified');
+        return result;
       }
+      this.setDebugHeader(res, 'X-Phantomwall-SEO', 'unverified');
     }
 
     if (result.assessment.decision.action === 'block') {
@@ -410,12 +522,13 @@ export class PhantomwallMiddleware {
       }
     }
 
-    // 2. Fragmented mode: adaptive AES-256-GCM sharding with proof chain
+    // 2. Fragmented mode: adaptive AES-256-GCM sharding with HKDF-separated server key
     if (
       effectiveMode === 'fragmented' ||
       (config.protection.contentFragments && (action === 'degrade' || action === 'poison'))
     ) {
-      const meta = this.fragments.prepare(result.session.id, result.session.shapeshiftSeed, html);
+      const fragmentKey = this.deriveFeatureKey(result.session.id, 'fragments');
+      const meta = this.fragments.prepare(result.session.id, fragmentKey, html);
       return buildFragmentShellHtml(meta, this.clientScriptUrl);
     }
 
@@ -588,6 +701,74 @@ export class PhantomwallMiddleware {
     this.poisonedContentHashes.add(hash);
   }
 
+  private handleInitRequest(req: NormalizedRequest, res: NormalizedResponse): void {
+    const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+    const existingId = this.extractSessionId(req);
+    const session =
+      (existingId ? this.phantomwall.getSession(existingId) : undefined) ??
+      this.phantomwall.getOrCreateSession(req.ip, ua);
+
+    const challenge = createSignedChallenge(this.poiSecret, session.id, {
+      difficulty: this.poiDifficulty,
+      level: 'passive',
+    });
+
+    this.appendCookie(res, this.formatSessionCookie(session.id, this.isHttps(req)));
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ sessionId: session.id, challenge }));
+  }
+
+  private handlePoiVerify(req: NormalizedRequest, res: NormalizedResponse): void {
+    res.setHeader('Content-Type', 'application/json');
+    const sessionId = this.extractSessionId(req);
+    if (!sessionId) {
+      res.statusCode = 400;
+      res.end('{"error":"missing_session"}');
+      return;
+    }
+
+    const body = typeof req.body === 'string' ? tryParseJSON(req.body) : req.body;
+    if (!body || typeof body !== 'object') {
+      res.statusCode = 400;
+      res.end('{"error":"invalid_body"}');
+      return;
+    }
+
+    const challenge = body.challenge as SignedPoiChallenge | undefined;
+    if (!challenge || typeof challenge !== 'object' || typeof challenge.signature !== 'string') {
+      res.statusCode = 400;
+      res.end('{"error":"missing_signed_challenge"}');
+      return;
+    }
+
+    const check = verifyAndConsumeChallenge(this.poiSecret, challenge, sessionId, this.nonceStore);
+    if (!check.valid) {
+      res.statusCode = 403;
+      res.end(JSON.stringify({ ok: false, error: check.reason }));
+      return;
+    }
+
+    const hasCounter = typeof body.counter === 'number';
+    const hasDigest = typeof body.proofDigest === 'string' && /^[a-f0-9]{64}$/i.test(body.proofDigest);
+    if (hasCounter) {
+      if (!verifyPoW(challenge.nonce, body.counter as number, challenge.difficulty)) {
+        res.statusCode = 403;
+        res.end('{"ok":false,"error":"invalid_pow"}');
+        return;
+      }
+    } else if (!hasDigest) {
+      res.statusCode = 400;
+      res.end('{"ok":false,"error":"missing_proof_digest_or_counter"}');
+      return;
+    }
+
+    const poiToken = issueProofToken(this.poiSecret, sessionId, 900);
+    this.appendCookie(res, formatProofCookie(poiToken, 900, this.isHttps(req)));
+    res.statusCode = 200;
+    res.end('{"ok":true}');
+  }
+
   private handleProofSubmission(req: NormalizedRequest, res: NormalizedResponse): void {
     const sessionId = this.extractSessionId(req);
     if (!sessionId) {
@@ -597,45 +778,71 @@ export class PhantomwallMiddleware {
     }
 
     const body = typeof req.body === 'string' ? tryParseJSON(req.body) : req.body;
-
     if (!body || typeof body !== 'object') {
       res.statusCode = 400;
       res.end('{"error":"invalid_body"}');
       return;
     }
 
-    const proofBody = body as Record<string, unknown>;
-    const proofType = proofBody.type;
-    const proofData = proofBody.data;
-    const proofHash = proofBody.hash;
-
-    if (
-      typeof proofType !== 'string' ||
-      !['scroll', 'mouse', 'focus', 'resize', 'keypress'].includes(proofType) ||
-      typeof proofHash !== 'string'
-    ) {
-      res.statusCode = 400;
-      res.end('{"error":"invalid_proof_format"}');
+    // If PoI token cookie is present, verify it binds to this session
+    const poiCookie = this.extractCookie(req, PROOF_TOKEN_COOKIE);
+    if (poiCookie && !verifyProofToken(this.poiSecret, poiCookie, sessionId)) {
+      res.statusCode = 403;
+      res.end('{"error":"invalid_poi_token"}');
       return;
     }
 
-    const proof: InteractionProof = {
-      type: proofType as InteractionProof['type'],
-      timestamp: Date.now(),
-      data: proofData,
-      hash: proofHash,
-    };
+    const rawProofs: unknown[] = Array.isArray(body.proofs) ? body.proofs : [body];
+    if (rawProofs.length === 0 || rawProofs.length > MAX_PROOFS_PER_BATCH) {
+      res.statusCode = 400;
+      res.end('{"error":"invalid_proof_batch_size"}');
+      return;
+    }
 
-    this.phantomwall.receiveProof(sessionId, proof);
+    const accepted: InteractionProof[] = [];
+    for (const item of rawProofs) {
+      if (!item || typeof item !== 'object') {
+        res.statusCode = 400;
+        res.end('{"error":"invalid_proof_format"}');
+        return;
+      }
+      const p = item as Record<string, unknown>;
+      if (
+        typeof p.type !== 'string' ||
+        !ALLOWED_PROOF_TYPES.has(p.type) ||
+        typeof p.hash !== 'string' ||
+        p.hash.length === 0
+      ) {
+        res.statusCode = 400;
+        res.end('{"error":"invalid_proof_format"}');
+        return;
+      }
+      accepted.push({
+        type: p.type as InteractionProof['type'],
+        timestamp: Date.now(),
+        data: p.data,
+        hash: p.hash,
+      });
+    }
+
+    for (const proof of accepted) {
+      this.phantomwall.receiveProof(sessionId, proof);
+    }
+
     res.statusCode = 204;
     res.end();
   }
 
-  private extractSessionId(req: NormalizedRequest): string | null {
+  private extractCookie(req: NormalizedRequest, name: string): string | null {
     const cookie = req.headers['cookie'];
     if (typeof cookie !== 'string') return null;
-    const match = cookie.match(new RegExp(`${PHANTOMWALL_COOKIE}=([a-f0-9]+)`));
+    const match = cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
     return match?.[1] ?? null;
+  }
+
+  private extractSessionId(req: NormalizedRequest): string | null {
+    const val = this.extractCookie(req, PHANTOMWALL_COOKIE);
+    return val && /^[a-f0-9]+$/.test(val) ? val : null;
   }
 }
 

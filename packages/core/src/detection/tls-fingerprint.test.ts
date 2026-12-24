@@ -36,17 +36,22 @@ describe('analyzeTlsFingerprint', () => {
     expect((result!.value as Record<string, unknown>).identifiedAs).toBe('python-requests');
   });
 
-  it('falls back to x-ja4-hash header', () => {
-    const result = analyzeTlsFingerprint(
+  it('falls back to x-ja4-hash header only when trustTlsHeaders is true', () => {
+    const untrusted = analyzeTlsFingerprint(
       makeRequest({ headers: { 'x-ja4-hash': 'a0e9f5d64349fb13' } }),
+    );
+    expect(untrusted).toBeNull();
+
+    const result = analyzeTlsFingerprint(
+      makeRequest({ trustTlsHeaders: true, headers: { 'x-ja4-hash': 'a0e9f5d64349fb13' } }),
     );
     expect(result).not.toBeNull();
     expect(result!.source).toBe('tls:known_bot');
   });
 
-  it('falls back to cf-ja3-hash header', () => {
+  it('falls back to cf-ja3-hash header only when trustTlsHeaders is true', () => {
     const result = analyzeTlsFingerprint(
-      makeRequest({ headers: { 'cf-ja3-hash': 'a0e9f5d64349fb13' } }),
+      makeRequest({ trustTlsHeaders: true, headers: { 'cf-ja3-hash': 'a0e9f5d64349fb13' } }),
     );
     expect(result).not.toBeNull();
     expect(result!.source).toBe('tls:known_bot');

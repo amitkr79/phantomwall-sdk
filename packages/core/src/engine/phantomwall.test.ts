@@ -145,4 +145,21 @@ describe('Phantomwall', () => {
     expect(names[0]).toBe('high');
     expect(names[1]).toBe('low');
   });
+
+  it('does not auto-allow spoofed Googlebot UA without verifiedSearchBot flag', async () => {
+    pw = new Phantomwall();
+    const spoofed = await pw.evaluate(
+      makeRequest({ headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } }),
+    );
+    expect(spoofed.assessment.decision.appliedRules).not.toContain('verified_search_bot');
+
+    const verified = await pw.evaluate(
+      makeRequest({
+        headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' },
+        verifiedSearchBot: true,
+      }),
+    );
+    expect(verified.assessment.decision.action).toBe('allow');
+    expect(verified.assessment.decision.appliedRules).toContain('verified_search_bot');
+  });
 });

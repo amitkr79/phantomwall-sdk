@@ -173,6 +173,10 @@ export interface PhantomwallRequest {
   url: string;
   headers: Record<string, string | string[] | undefined>;
   tlsFingerprint?: string;
+  /** Set strictly by a trusted server/edge layer after rDNS/fDNS/ASN verification. */
+  verifiedSearchBot?: boolean;
+  /** Opt-in flag indicating TLS headers (e.g. x-ja4-hash) come from a trusted proxy. */
+  trustTlsHeaders?: boolean;
   body?: unknown;
 }
 
