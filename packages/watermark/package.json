@@ -2,14 +2,25 @@
   "name": "@phantomwall/watermark",
   "version": "0.1.0",
   "description": "Content DNA watermarking — encode traceable, invisible watermarks into text",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/phantomwall-sdk.git",
+    "directory": "packages/watermark"
+  },
+  "homepage": "https://github.com/amitkr79/phantomwall-sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["watermark", "steganography", "content-protection", "phantomwall"],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
-      "require": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.js"
     }
   },
   "files": ["dist"],

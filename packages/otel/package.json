@@ -2,6 +2,17 @@
   "name": "@phantomwall/otel",
   "version": "0.1.0",
   "description": "Zero-dependency OpenTelemetry tracing and metrics integration for Phantomwall",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/phantomwall-sdk.git",
+    "directory": "packages/otel"
+  },
+  "homepage": "https://github.com/amitkr79/phantomwall-sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["opentelemetry", "observability", "tracing", "phantomwall"],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",

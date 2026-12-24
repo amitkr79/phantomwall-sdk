@@ -2,6 +2,17 @@
   "name": "@phantomwall/server",
   "version": "0.1.0",
   "description": "Framework-agnostic HTTP middleware for Phantomwall anti-scraping SDK",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/phantomwall-sdk.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://github.com/amitkr79/phantomwall-sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["anti-scraping", "middleware", "express", "fastify", "koa", "phantomwall"],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",

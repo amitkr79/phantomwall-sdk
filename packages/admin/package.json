@@ -2,6 +2,17 @@
   "name": "@phantomwall/admin",
   "version": "0.1.0",
   "description": "Admin REST API, analytics engine, GDPR controls, and signed webhook dispatcher for Phantomwall",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/phantomwall-sdk.git",
+    "directory": "packages/admin"
+  },
+  "homepage": "https://github.com/amitkr79/phantomwall-sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["admin", "analytics", "gdpr", "webhooks", "phantomwall"],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",

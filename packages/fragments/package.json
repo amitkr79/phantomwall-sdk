@@ -2,14 +2,25 @@
   "name": "@phantomwall/fragments",
   "version": "0.1.0",
   "description": "Cryptographic content sharding — split content into encrypted fragments requiring interaction proofs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/phantomwall-sdk.git",
+    "directory": "packages/fragments"
+  },
+  "homepage": "https://github.com/amitkr79/phantomwall-sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": ["encryption", "content-sharding", "aes-256-gcm", "phantomwall"],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
-      "require": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.js"
     }
   },
   "files": ["dist"],
