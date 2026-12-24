@@ -23,7 +23,7 @@ async function testFastify() {
   const { default: Fastify } = await import('fastify');
   const { fastifyPhantomwall } = await import('../packages/server/dist/adapters/fastify.mjs');
   const app = Fastify();
-  app.addHook('onRequest', fastifyPhantomwall({ config: { logging: { level: 'silent' } } }));
+  await app.register(fastifyPhantomwall({ config: { logging: { level: 'silent' } } }));
   app.get('/', async () => 'fastify-ok');
   await app.listen({ port: 0, host: '127.0.0.1' });
   const port = app.server.address().port;

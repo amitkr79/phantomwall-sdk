@@ -1,6 +1,7 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -9,12 +10,13 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
 };
 
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT || 4173);
 
 http
   .createServer((req, res) => {
     const cleanUrl = (req.url || '/').split('?')[0];
-    const target = path.join(process.cwd(), cleanUrl === '/' ? '/examples/browser-demo.html' : cleanUrl);
+    const target = path.join(ROOT_DIR, cleanUrl === '/' ? '/examples/browser-demo.html' : cleanUrl);
     if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
       res.writeHead(404);
       res.end('404');

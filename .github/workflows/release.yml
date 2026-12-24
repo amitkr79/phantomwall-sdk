@@ -9,6 +9,9 @@ concurrency: ${{ github.workflow }}-${{ github.ref }}
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
@@ -24,10 +27,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
+      - name: Sanitize NPM_TOKEN
+        id: npm_token
+        run: |
+          CLEAN_TOKEN="$(printf '%s' "$RAW_NPM_TOKEN" | tr -d '\r\n' | xargs)"
+          if [ -z "$CLEAN_TOKEN" ]; then
+            echo "::error::NPM_TOKEN secret is empty or not configured."
+            exit 1
+          fi
+          echo "clean=$CLEAN_TOKEN" >> "$GITHUB_OUTPUT"
+        env:
+          RAW_NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
       - name: Create Release Pull Request or Publish
         uses: changesets/action@v1
         with:
           publish: pnpm release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ steps.npm_token.outputs.clean }}

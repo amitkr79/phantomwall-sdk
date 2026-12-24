@@ -32,10 +32,11 @@ interface FastifyInstance {
 export function fastifyPhantomwall(options?: PhantomwallMiddlewareOptions) {
   const mw = new PhantomwallMiddleware(options);
 
-  return function plugin(fastify: FastifyInstance): void {
+  return function plugin(fastify: FastifyInstance, _opts: unknown, pluginDone: () => void): void {
     fastify.decorateRequest('phantomwall', null);
 
     fastify.addHook('onRequest', (req, reply, done) => {
+      let ended = false;
       const normalized: NormalizedRequest = {
         ip: req.ip,
         method: req.method,
@@ -49,11 +50,15 @@ export function fastifyPhantomwall(options?: PhantomwallMiddlewareOptions) {
         set statusCode(code: number) { reply.statusCode = code; },
         setHeader(name: string, value: string) { reply.header(name, value); },
         getHeader(name: string) { return reply.getHeader(name); },
-        end(body?: string) { reply.hijack(); reply.send(body); },
+        end(body?: string) {
+          ended = true;
+          reply.send(body);
+        },
       };
 
       mw.handle(normalized, normalizedRes)
         .then(result => {
+          if (ended) return;
           if (result) {
             (req as unknown as Record<string, unknown>).phantomwall = result;
           }
@@ -61,6 +66,8 @@ export function fastifyPhantomwall(options?: PhantomwallMiddlewareOptions) {
         })
         .catch(done);
     });
+
+    pluginDone();
   };
 }
 

@@ -1,9 +1,16 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
+import { webcrypto } from 'node:crypto';
 import { BehaviorCollector } from './telemetry/collector';
 import { PoiSolver } from './poi/solver';
 import { ShapeshifterMapper } from './shapeshifter/mapper';
 import { FragmentAssembler, fetchShardWithRetry } from './fragments/assembler';
 import { EntropyWorkerBridge } from './poi/worker-bridge';
+
+beforeAll(() => {
+  if (!globalThis.crypto?.subtle) {
+    Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
+  }
+});
 
 describe('@phantomwall/client', () => {
   afterEach(() => {
