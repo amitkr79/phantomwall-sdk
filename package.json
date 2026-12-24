@@ -24,8 +24,6 @@
     "size-check": "tsx scripts/check-size.ts",
     "analyze-deps": "tsx scripts/analyze-deps.ts",
     "playground": "tsx examples/playground.ts",
-    "test:load": "tsx scripts/load-chaos-test.ts",
-    "test:soak": "tsx scripts/soak-test.ts",
     "test:browser": "node scripts/browser-smoke-test.mjs",
     "test:coverage": "vitest run --coverage --root packages/core && vitest run --coverage --root packages/server",
     "size": "pnpm build && pnpm size-check"

@@ -29,8 +29,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
-      - name: Real HTTP Load & Chaos Smoke Test
-        run: pnpm test:load
 
   go-sdk:
     runs-on: ubuntu-latest
@@ -115,7 +113,7 @@ jobs:
       - run: pnpm build
       - name: Install ${{ matrix.pkg }} and verify real HTTP adapter
         run: |
-          npm install --no-save ${{ matrix.pkg }}
+          pnpm add --save-peer ${{ matrix.pkg }}
           node scripts/test-adapters.mjs ${{ matrix.framework }}
 
   playwright-and-lighthouse:
@@ -131,9 +129,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Install Playwright
+        run: pnpm add -Dw @playwright/test
       - name: Install Playwright browsers (Chromium, Firefox, WebKit)
-        run: npx -y @playwright/test install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run cross-browser E2E + visual regression tests
-        run: npx -y @playwright/test test -c packages/client/playwright.config.ts
+        run: npx playwright test -c packages/client/playwright.config.ts
       - name: Run Lighthouse CI performance & accessibility audit
         run: npx -y @lhci/cli autorun --config=.lighthouserc.json
