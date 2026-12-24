@@ -145,8 +145,21 @@ function normalizeHeader(value: string | string[] | undefined): string {
   return value.toLowerCase();
 }
 
+function isAlphabeticallySorted(keys: string[]): boolean {
+  for (let i = 1; i < keys.length; i++) {
+    if (keys[i - 1]! > keys[i]!) return false;
+  }
+  return true;
+}
+
 function analyzeHeaderOrder(request: PhantomwallRequest): number {
   const headers = Object.keys(request.headers).map(h => h.toLowerCase());
+  // Platform-agnostic guard: Fetch API Headers(), HTTP/2+, and reverse proxies
+  // normalize/alphabetize header order and typically strip hop-by-hop `connection`.
+  // Only score header order when raw HTTP/1.1 client header order appears intact.
+  if (headers.length >= 4 && isAlphabeticallySorted(headers)) return 0;
+  if (headers.includes('x-forwarded-for') && !headers.includes('connection')) return 0;
+
   const ua = normalizeHeader(request.headers['user-agent']);
 
   let browser: string | null = null;
