@@ -295,11 +295,12 @@ func (e *Engine) Evaluate(ip string, headers http.Header) ThreatAssessment {
 	score := ComputeThreatScore(signals)
 	level := ClassifyThreat(score)
 	cat := ClassifyCategory(signals, score)
-	decision := MakeDecision(score, e.cfg.Thresholds, e.cfg.EnablePoison, e.cfg.EnablePoI, sess.score, signals)
-
 	e.mu.Lock()
+	prevScore := sess.score
 	sess.score = score
 	e.mu.Unlock()
+
+	decision := MakeDecision(score, e.cfg.Thresholds, e.cfg.EnablePoison, e.cfg.EnablePoI, prevScore, signals)
 
 	if val, ok := e.actionReqs.Load(decision.Action); ok {
 		val.(*atomic.Int64).Add(1)

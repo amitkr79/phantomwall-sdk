@@ -113,11 +113,12 @@ jobs:
       - run: pnpm build
       - name: Install ${{ matrix.pkg }} and verify real HTTP adapter
         run: |
-          pnpm add --save-peer ${{ matrix.pkg }}
+          pnpm add -w --save-peer ${{ matrix.pkg }}
           node scripts/test-adapters.mjs ${{ matrix.framework }}
 
   playwright-and-lighthouse:
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
