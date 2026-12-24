@@ -161,6 +161,8 @@ That's it. Phantomwall handles detection, scoring, session management, client sc
 
 ## Packages
 
+### TypeScript / Node.js
+
 | Package | Description | Size |
 |---------|-------------|------|
 | [`@phantomwall/core`](./packages/core) | Detection engine, threat scoring, decision logic, session management | ~15 KB |
@@ -169,6 +171,17 @@ That's it. Phantomwall handles detection, scoring, session management, client sc
 | [`@phantomwall/watermark`](./packages/watermark) | Content DNA watermarking: zero-width unicode, synonym substitution, whitespace encoding | ~6 KB |
 | [`@phantomwall/poison`](./packages/poison) | Adversarial content generation: numeric, temporal, and semantic mutation strategies | ~5 KB |
 | [`@phantomwall/fragments`](./packages/fragments) | Cryptographic content sharding: AES-256-GCM encryption with chained interaction proofs | ~4 KB |
+| [`@phantomwall/core-edge`](./packages/core-edge) | Zero-Node-dependency edge runtime engine for Cloudflare Workers, Vercel Edge, CloudFront, and Deno Deploy | ~10 KB |
+| [`@phantomwall/otel`](./packages/otel) | Zero-dependency OpenTelemetry tracing and metrics integration | ~3 KB |
+| [`@phantomwall/admin`](./packages/admin) | Admin REST API, analytics engine, GDPR controls, and signed webhook dispatcher | ~8 KB |
+
+### Multi-Language SDKs
+
+| SDK | Location | Description |
+|-----|----------|-------------|
+| **Go** | [`sdks/go`](./sdks/go) | `net/http` middleware with detection engine, fingerprinting, and threat scoring |
+| **Python** | [`sdks/python`](./sdks/python) | Django middleware, Flask extension, and FastAPI middleware |
+| **Ruby** | [`sdks/ruby`](./sdks/ruby) | Rack middleware for Rails and Sinatra |
 
 **Minimum install:** `@phantomwall/core` + `@phantomwall/server` + `@phantomwall/client` gives you detection, scoring, behavioral analysis, and DOM shapeshifting.
 

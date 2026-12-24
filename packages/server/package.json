@@ -7,29 +7,29 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
-      "require": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.js"
     },
     "./express": {
+      "types": "./dist/adapters/express.d.ts",
       "import": "./dist/adapters/express.mjs",
-      "require": "./dist/adapters/express.js",
-      "types": "./dist/adapters/express.d.ts"
+      "require": "./dist/adapters/express.js"
     },
     "./fastify": {
+      "types": "./dist/adapters/fastify.d.ts",
       "import": "./dist/adapters/fastify.mjs",
-      "require": "./dist/adapters/fastify.js",
-      "types": "./dist/adapters/fastify.d.ts"
+      "require": "./dist/adapters/fastify.js"
     },
     "./koa": {
+      "types": "./dist/adapters/koa.d.ts",
       "import": "./dist/adapters/koa.mjs",
-      "require": "./dist/adapters/koa.js",
-      "types": "./dist/adapters/koa.d.ts"
+      "require": "./dist/adapters/koa.js"
     },
     "./generic": {
+      "types": "./dist/adapters/generic.d.ts",
       "import": "./dist/adapters/generic.mjs",
-      "require": "./dist/adapters/generic.js",
-      "types": "./dist/adapters/generic.d.ts"
+      "require": "./dist/adapters/generic.js"
     }
   },
   "files": ["dist"],
