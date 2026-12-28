@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/admin",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Admin REST API, analytics engine, GDPR controls, and signed webhook dispatcher for Phantomwall",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,13 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["admin", "analytics", "gdpr", "webhooks", "phantomwall"],
+  "keywords": [
+    "admin",
+    "analytics",
+    "gdpr",
+    "webhooks",
+    "phantomwall"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -23,7 +29,9 @@
       "require": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",

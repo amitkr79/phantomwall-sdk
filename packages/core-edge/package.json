@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/core-edge",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Zero-Node-dependency edge runtime detection engine for Cloudflare Workers, Vercel Edge, CloudFront, and Deno Deploy",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,13 @@
   "publishConfig": {
     "access": "public"
   },
-  "keywords": ["edge", "cloudflare-workers", "vercel-edge", "bot-detection", "phantomwall"],
+  "keywords": [
+    "edge",
+    "cloudflare-workers",
+    "vercel-edge",
+    "bot-detection",
+    "phantomwall"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -23,7 +29,9 @@
       "require": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
