@@ -1,6 +1,6 @@
 {
   "name": "@phantomwall/otel",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Zero-dependency OpenTelemetry tracing and metrics integration for Phantomwall",
   "license": "MIT",
   "repository": {
